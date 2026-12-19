@@ -1,0 +1,103 @@
+// Khởi chạy Game Ác Nô Lấn Chủ: Giết Chóc Hệ Thống
+import Phaser from 'phaser';
+import './styles/main.css';
+import { ArenaScene } from './game/ArenaScene.js';
+import { SystemUI } from './ui/SystemUI.js';
+import {
+  createInitialPlayerState,
+  loadGameState,
+  saveGameState,
+  unlockCodexEntry
+} from './db/database.js';
+import { soundEngine } from './audio/soundEngine.js';
+
+async function bootstrap() {
+  let state = await loadGameState('autosave');
+  if (!state) {
+    state = createInitialPlayerState();
+    await saveGameState(state, 'autosave', 'Tự Động Lưu (Hiện Tại)');
+  }
+
+  const ui = new SystemUI(state);
+  const stageEl = document.getElementById('phaser-stage');
+
+  const bridge = {
+    onSceneReady: (scene) => {
+      ui.init(scene);
+    },
+    onHudUpdate: (hud) => {
+      ui.updateHud(hud);
+    },
+    onAutoFireToggle: (autoFire) => {
+      ui.lastHud.autoFire = autoFire;
+      ui.renderHotbar();
+    },
+    onWaveUpdate: (label, cur, total) => {
+      const el = document.getElementById('hud-wave');
+      if (el) el.textContent = `${label} (${cur}/${total})`;
+    },
+    onKillEnemy: (cfg, kp) => {
+      ui.state.totalKills += 1;
+      ui.addKillingPoints(kp);
+      if (cfg.isBoss) {
+        ui.logChronicle(`Trảm sát Boss [${cfg.name}], nhận +${kp} Điểm Giết Chóc!`, 'kill');
+      }
+      if (ui.state.currentActId === 'endless' && ui.scene?.endlessWave > ui.state.endlessBestWave) {
+        ui.state.endlessBestWave = ui.scene.endlessWave;
+      }
+    },
+    onCollectKp: (amount) => {
+      ui.addKillingPoints(amount);
+    },
+    onTreasureFound: (kpBonus, revealed) => {
+      ui.addKillingPoints(kpBonus);
+      if (revealed && Math.random() < 0.45) {
+        ui.addItem('hoi_huyet_dan', 1);
+        ui.showSystemToast(`Bảo rương chứa +${kpBonus} Điểm & Hồi Huyết Đan x1!`, 'gold');
+      } else {
+        ui.showSystemToast(`Mở Bảo Rương thu hoạch +${kpBonus} Điểm Giết Chóc!`, 'gold');
+      }
+      ui.logChronicle(`Khai quật Bảo Rương: +${kpBonus} Điểm Giết Chóc.`, 'item');
+    },
+    onScanProfiles: (ids) => {
+      ids.forEach((id) => {
+        ui.unlockedCodex.add(id);
+        unlockCodexEntry(id);
+      });
+      if (ui.activeTab === 'codex') ui.renderTabContent();
+    },
+    onActCleared: (act) => {
+      ui.handleActCleared(act);
+    },
+    onPlayerDefeated: () => {
+      ui.handlePlayerDefeated();
+    }
+  };
+
+  const game = new Phaser.Game({
+    type: Phaser.AUTO,
+    parent: stageEl,
+    width: stageEl.clientWidth || 860,
+    height: stageEl.clientHeight || 640,
+    backgroundColor: '#0b0f19',
+    physics: {
+      default: 'arcade',
+      arcade: {
+        gravity: { y: 0 },
+        debug: false
+      }
+    },
+    scale: {
+      mode: Phaser.Scale.RESIZE,
+      autoCenter: Phaser.Scale.CENTER_BOTH
+    },
+    scene: []
+  });
+
+  game.scene.add('ArenaScene', ArenaScene, true, { bridge });
+
+  // Unlock Web Audio on first user click
+  window.addEventListener('pointerdown', () => soundEngine.ensureCtx(), { once: true });
+}
+
+bootstrap();

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ác Nô Lấn Chủ: Giết Chóc Hệ Thống | Top1Game</title>
+  <meta name="description" content="Game nhập vai hành động tu tiên chuẩn cốt truyện Bắt Đầu Ác Nô Lấn Chủ: Ta Có Giết Chóc Hệ Thống. Dùng Phaser 3 & IndexedDB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- TOP DESKTOP COMMAND BAR -->
+    <header id="top-hud">
+      <div class="hud-brand">
+        <a href="https://top1game.github.io/" class="portal-back" title="Về Cổng Game Top1Game">← Top1Game</a>
+        <div>
+          <div class="game-title">ÁC NÔ LẤN CHỦ: GIẾT CHÓC HỆ THỐNG</div>
+          <div class="game-sub"><span id="hud-act-title">Hồi 1</span> • <span id="hud-location">Thẩm Phủ</span></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="hp-wrap">
+          <div class="hp-label"><span>SINH LỰC</span><span id="hud-hp-text">120 / 120</span></div>
+          <div class="hp-track"><div id="hud-hp-fill" class="hp-fill"></div></div>
+        </div>
+        <div class="hud-pills">
+          <div class="hud-pill"><span>Cảnh giới</span><strong id="hud-realm">Đoán Thể Tam Trọng</strong></div>
+          <div class="hud-pill"><span>Căn cốt</span><strong id="hud-bone">Hạ Phẩm</strong></div>
+          <div class="hud-pill kp-pill"><span>Điểm Giết Chóc</span><strong id="hud-kp">0</strong></div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-toggle-bgm" class="btn-hud">🎵 Nhạc Cổ Phong: TẮT</button>
+        <button id="btn-toggle-sound" class="btn-hud">🔊 Âm Thanh</button>
+        <button id="btn-toggle-pause" class="btn-hud">⏸ Tạm Dừng</button>
+        <button id="btn-help" class="btn-hud">⌨ Phím Tắt</button>
+      </div>
+    </header>
+
+    <!-- MAIN DESKTOP WORKSPACE -->
+    <main id="workspace">
+      <!-- LEFT: PHASER 3 ARENA + SKILL HOTBAR -->
+      <section id="arena-wrap">
+        <div class="wave-banner" id="hud-wave">Đang khởi tạo chiến trường...</div>
+        <div id="toast-container"></div>
+        <div id="phaser-stage"></div>
+
+        <!-- BOTTOM SKILL HOTBAR -->
+        <div id="skill-hotbar">
+          <div class="hotbar-slot" data-action="dash" title="Lưu Vân Thân Pháp: Lướt nhanh né đòn">
+            <kbd>Space</kbd><span class="slot-name">Lưu Vân</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="skill1" title="Thần Mạch 13 Kiếm: Trảm xuất 13 đạo kiếm quang">
+            <kbd>1</kbd><span class="slot-name">13 Kiếm</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="skill2" title="Huyết Thi Trảo: Choáng & Hút Sinh Lực">
+            <kbd>2</kbd><span class="slot-name">Huyết Trảo</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="skill3" title="Cửu Kiếm Trảm Thiên Trận: Tuyệt kỹ toàn màn hình">
+            <kbd>3</kbd><span class="slot-name">Cửu Kiếm</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="eye" title="Nhìn Rõ Chi Nhãn: Soi thông tin & +25% sát thương địch">
+            <kbd>Q</kbd><span class="slot-name">Nhìn Rõ</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="treasure" title="Tầm Bảo Thần Thông: Hiện bảo rương trên bản đồ">
+            <kbd>E</kbd><span class="slot-name">Tầm Bảo</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="stealth" title="Ẩn Khí Quyết (Lão Lục): Đòn đầu tiên gây 2.5x bạo kích">
+            <kbd>R</kbd><span class="slot-name">Lão Lục</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="heal" title="Dùng Hồi Huyết Đan (+60% HP)">
+            <kbd>H</kbd><span class="slot-name">Đan (<span id="hotbar-heal-count">0</span>)</span>
+          </div>
+          <div class="hotbar-slot autofire-slot" title="Nhấn phím F trong trận để bật/tắt Tự Động Ngự Kiếm">
+            <kbd>F</kbd><span class="slot-name">Auto: <b id="hotbar-autofire-state">BẬT</b></span>
+          </div>
+        </div>
+
+        <!-- VISUAL NOVEL DIALOGUE OVERLAY -->
+        <div id="dialogue-overlay" class="hidden">
+          <div id="dialogue-box">
+            <div id="dialogue-portrait"></div>
+            <div class="dialogue-content">
+              <div class="dialogue-meta">
+                <strong id="dialogue-speaker">Thẩm Dục</strong>
+                <span id="dialogue-role">Kí chủ</span>
+              </div>
+              <p id="dialogue-text"></p>
+              <div class="dialogue-actions">
+                <button id="btn-dialogue-skip" class="btn-muted">Bỏ Qua</button>
+                <button id="btn-dialogue-next" class="btn-gold">Tiếp Tục (Enter) →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: GIẾT CHÓC HỆ THỐNG HOLOGRAPHIC SIDEBAR -->
+      <aside id="system-panel">
+        <nav class="sys-tabs">
+          <button class="sys-tab-btn active" data-tab="status">Thuộc Tính</button>
+          <button class="sys-tab-btn" data-tab="gacha">Rút Thưởng</button>
+          <button class="sys-tab-btn" data-tab="bag">Trữ Vật</button>
+          <button class="sys-tab-btn" data-tab="story">Cốt Truyện</button>
+          <button class="sys-tab-btn" data-tab="codex">Đồ Giám & Lưu</button>
+        </nav>
+        <div id="sys-panel-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- CHOICE EVENT MODAL -->
+  <div id="choice-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="sys-card-head"><span>SỰ KIỆN CỐT TRUYỆN</span></div>
+      <h3 id="choice-title"></h3>
+      <p id="choice-desc" class="muted-sm"></p>
+      <div id="choice-buttons" class="choice-list"></div>
+    </div>
+  </div>
+
+  <!-- DEFEAT MODAL -->
+  <div id="defeat-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 style="color:#f87171;">Trọng Thương Thoái Lui!</h3>
+      <p class="muted-sm">Hệ thống đã bảo hộ tàn hồn Kí chủ rút về an toàn. Điểm Giết Chóc và Tu Vi được giữ nguyên vẹn — hãy nâng cấp [+] hoặc Rút Thưởng trước khi tái chiến!</p>
+      <button id="btn-revive" class="btn-gold" style="width:100%; margin-top:12px;">Hồi Phục & Tái Chiến</button>
+    </div>
+  </div>
+
+  <!-- HELP MODAL -->
+  <div id="help-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="sys-card-head"><span>HƯỚNG DẪN ĐIỀU KHIỂN PC</span></div>
+      <ul class="help-list">
+        <li><b>W A S D / Phím Mũi Tên</b>: Di chuyển Thẩm Dục quanh chiến trường.</li>
+        <li><b>Chuột Trái / Tự Động [F]</b>: Phóng phi kiếm Chân Thủy Cửu Kiếm hướng theo con trỏ hoặc tự ngắm kẻ địch gần nhất.</li>
+        <li><b>Space</b>: Thi triển «Lưu Vân Thân Pháp» lướt né đòn.</li>
+        <li><b>1 / 2 / 3</b>: Tung «Thần Mạch 13 Kiếm», «Huyết Thi Trảo», «Cửu Kiếm Trảm Thiên Trận».</li>
+        <li><b>Q / E / R</b>: Kích hoạt «Nhìn Rõ Chi Nhãn» (soi thông tin + lộ yếu điểm), «Tầm Bảo Thần Thông» (tìm bảo rương), «Ẩn Khí Quyết» (Lão Lục đánh lén 2.5x).</li>
+        <li><b>H</b>: Uống nhanh Hồi Huyết Đan.</li>
+        <li><b>Dữ liệu lưu tự động vào IndexedDB</b> mỗi 15 giây và sau mỗi trận / đột phá.</li>
+      </ul>
+      <button id="btn-close-help" class="btn-cyan" style="width:100%; margin-top:12px;">Đã Hiểu</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
