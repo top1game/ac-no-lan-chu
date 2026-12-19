@@ -85,7 +85,7 @@ export class SystemUI {
     document.getElementById('btn-toggle-sound')?.addEventListener('click', (e) => {
       const nextMuted = !soundEngine.muted;
       soundEngine.setMuted(nextMuted);
-      e.currentTarget.textContent = nextMuted ? '🔇 Tắt Tiếng' : '🔊 Âm Thanh';
+      e.currentTarget.textContent = nextMuted ? '🔇' : '🔊';
     });
 
     document.getElementById('btn-toggle-bgm')?.addEventListener('click', (e) => {
@@ -110,6 +110,70 @@ export class SystemUI {
       this.dialogueQueue = [];
       this.advanceDialogue();
     });
+
+    // Mobile System Drawer Toggle & Backdrop
+    const sysPanel = document.getElementById('system-panel');
+    const toggleDrawer = (open) => {
+      if (!sysPanel) return;
+      const shouldOpen = open !== undefined ? open : !sysPanel.classList.contains('drawer-open');
+      sysPanel.classList.toggle('drawer-open', shouldOpen);
+      document.getElementById('drawer-backdrop')?.classList.toggle('hidden', !shouldOpen);
+    };
+    document.getElementById('btn-toggle-sys-drawer')?.addEventListener('click', () => toggleDrawer());
+    document.getElementById('btn-close-sys-drawer')?.addEventListener('click', () => toggleDrawer(false));
+    document.getElementById('drawer-backdrop')?.addEventListener('click', () => toggleDrawer(false));
+
+    // Toggle Touch Controls manually if needed
+    document.getElementById('btn-toggle-touch')?.addEventListener('click', () => {
+      document.getElementById('touch-controls')?.classList.toggle('force-show');
+    });
+
+    // Bind Multi-Touch Dragon-Boy Controls for iPhone Safari
+    const bindHoldBtn = (id, keyName) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const start = (e) => {
+        e.preventDefault();
+        soundEngine.ensureCtx();
+        btn.classList.add('pressed');
+        this.scene?.setTouchInput(keyName, true);
+      };
+      const end = (e) => {
+        e.preventDefault();
+        btn.classList.remove('pressed');
+        this.scene?.setTouchInput(keyName, false);
+      };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('touchcancel', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    };
+
+    bindHoldBtn('tc-left', 'left');
+    bindHoldBtn('tc-right', 'right');
+    bindHoldBtn('tc-charge', 'charge');
+
+    const bindTapBtn = (id, handler) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      const fire = (e) => {
+        e.preventDefault();
+        soundEngine.ensureCtx();
+        btn.classList.add('pressed');
+        setTimeout(() => btn.classList.remove('pressed'), 120);
+        handler();
+      };
+      btn.addEventListener('touchstart', fire, { passive: false });
+      btn.addEventListener('mousedown', fire);
+    };
+
+    bindTapBtn('tc-jump', () => this.scene?.tryJump());
+    bindTapBtn('tc-melee', () => this.scene?.tryMeleeAttack());
+    bindTapBtn('tc-ki', () => this.scene?.tryKiBlast());
+    bindTapBtn('tc-dash', () => this.scene?.tryDash());
+    bindTapBtn('tc-talk', () => this.scene?.tryTalkNpc());
 
     // Hotkey H for Hồi Huyết Đan & Tab to pulse System
     window.addEventListener('keydown', (e) => {
@@ -144,7 +208,7 @@ export class SystemUI {
   updatePauseBtn() {
     const btn = document.getElementById('btn-toggle-pause');
     if (btn && this.scene) {
-      btn.textContent = this.scene.isPaused ? '▶ Tiếp Tục' : '⏸ Tạm Dừng';
+      btn.textContent = this.scene.isPaused ? '▶' : '⏸';
     }
   }
 
@@ -627,6 +691,10 @@ export class SystemUI {
     this.lastHud = hud;
     this.updateHpBar();
     this.renderHotbarCooldowns(hud);
+    const talkBtn = document.getElementById('tc-talk');
+    if (talkBtn) {
+      talkBtn.classList.toggle('hidden', !hud.hasNearbyNpc);
+    }
   }
 
   updateHpBar() {

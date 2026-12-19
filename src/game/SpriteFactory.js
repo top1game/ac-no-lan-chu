@@ -34,6 +34,17 @@ export function getHeroRealmStyle(majorRealm) {
   return HERO_REALM_STYLES[Math.min(majorRealm, HERO_REALM_STYLES.length - 1)];
 }
 
+function drawRoundRect(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
 function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   const cx = 48;
   const cy = 54;
@@ -117,14 +128,12 @@ function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   ctx.strokeStyle = '#090d16';
   const drawLeg = (ox) => {
     ctx.fillStyle = '#1e293b';
-    ctx.beginPath();
-    ctx.roundRect(ox - 4, 12, 8, 17, 3);
+    drawRoundRect(ctx, ox - 4, 12, 8, 17, 3);
     ctx.fill();
     ctx.stroke();
     // Boot
     ctx.fillStyle = '#0f172a';
-    ctx.beginPath();
-    ctx.roundRect(ox - 4.5, 25, 11, 7, 3);
+    drawRoundRect(ctx, ox - 4.5, 25, 11, 7, 3);
     ctx.fill();
     ctx.stroke();
   };
@@ -179,8 +188,7 @@ function drawCartoonHumanoid(ctx, frameIdx, cfg) {
 
   // Face
   ctx.fillStyle = cfg.skin || '#fde6d2';
-  ctx.beginPath();
-  ctx.roundRect(-12, -10, 24, 21, 9);
+  drawRoundRect(ctx, -12, -10, 24, 21, 9);
   ctx.fill();
   ctx.stroke();
 
@@ -265,8 +273,7 @@ function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   ctx.fillStyle = cfg.robe;
   ctx.strokeStyle = '#090d16';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-4, 0, 8, 14, 4);
+  drawRoundRect(ctx, -4, 0, 8, 14, 4);
   ctx.fill();
   ctx.stroke();
 

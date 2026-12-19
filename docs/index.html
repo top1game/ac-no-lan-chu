@@ -2,14 +2,17 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
   <title>Ác Nô Lấn Chủ: Giết Chóc Hệ Thống | Top1Game</title>
   <meta name="description" content="Game nhập vai hành động tu tiên chuẩn cốt truyện Bắt Đầu Ác Nô Lấn Chủ: Ta Có Giết Chóc Hệ Thống. Dùng Phaser 3 & IndexedDB." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script type="module" crossorigin src="./assets/index-BAdaZLwQ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CZSwTspl.css">
+  <script type="module" crossorigin src="./assets/index-CNuedhsq.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-WEOLGfk2.css">
 </head>
 <body>
   <div id="app-shell">
@@ -42,10 +45,12 @@
       </div>
 
       <div class="hud-controls">
-        <button id="btn-toggle-bgm" class="btn-hud">🎵 Nhạc Cổ Phong: TẮT</button>
-        <button id="btn-toggle-sound" class="btn-hud">🔊 Âm Thanh</button>
-        <button id="btn-toggle-pause" class="btn-hud">⏸ Tạm Dừng</button>
-        <button id="btn-help" class="btn-hud">⌨ Phím Tắt</button>
+        <button id="btn-toggle-bgm" class="btn-hud hide-mobile">🎵 Nhạc Cổ Phong: TẮT</button>
+        <button id="btn-toggle-sound" class="btn-hud">🔊</button>
+        <button id="btn-toggle-pause" class="btn-hud">⏸</button>
+        <button id="btn-toggle-touch" class="btn-hud" title="Bật/Tắt Tay Cầm Ảo">🎮</button>
+        <button id="btn-help" class="btn-hud hide-mobile">⌨ Phím Tắt</button>
+        <button id="btn-toggle-sys-drawer" class="btn-sys-open">◈ Hệ Thống</button>
       </div>
     </header>
 
@@ -56,6 +61,22 @@
         <div class="wave-banner" id="hud-wave">Đang khởi tạo chiến trường...</div>
         <div id="toast-container"></div>
         <div id="phaser-stage"></div>
+
+        <!-- VIRTUAL MULTI-TOUCH CONTROLS (IPHONE / MOBILE DRAGON-BOY STYLE) -->
+        <div id="touch-controls">
+          <div class="tc-left">
+            <button id="tc-left" class="tc-btn tc-dir" aria-label="Sang Trái">◀</button>
+            <button id="tc-right" class="tc-btn tc-dir" aria-label="Sang Phải">▶</button>
+            <button id="tc-jump" class="tc-btn tc-jump" aria-label="Nhảy">▲</button>
+          </div>
+          <div class="tc-right">
+            <button id="tc-talk" class="tc-btn tc-talk hidden" aria-label="Nói chuyện NPC">💬 F</button>
+            <button id="tc-dash" class="tc-btn tc-sub" aria-label="Lưu Vân">Lướt</button>
+            <button id="tc-charge" class="tc-btn tc-charge" aria-label="Tụ Khí">⚡ Tụ</button>
+            <button id="tc-ki" class="tc-btn tc-ki" aria-label="Phi Kiếm">🗡 Kiếm</button>
+            <button id="tc-melee" class="tc-btn tc-atk" aria-label="Chém Cận Chiến">⚔ Chém</button>
+          </div>
+        </div>
 
         <!-- BOTTOM SKILL HOTBAR -->
         <div id="skill-hotbar">
@@ -113,8 +134,13 @@
         </div>
       </section>
 
-      <!-- RIGHT: GIẾT CHÓC HỆ THỐNG HOLOGRAPHIC SIDEBAR -->
+      <!-- RIGHT: GIẾT CHÓC HỆ THỐNG HOLOGRAPHIC SIDEBAR / MOBILE DRAWER -->
+      <div id="drawer-backdrop" class="hidden"></div>
       <aside id="system-panel">
+        <div class="drawer-mobile-head">
+          <span>◈ GIẾT CHÓC HỆ THỐNG</span>
+          <button id="btn-close-sys-drawer" class="btn-danger">✕ Đóng</button>
+        </div>
         <nav class="sys-tabs">
           <button class="sys-tab-btn active" data-tab="status">Thuộc Tính</button>
           <button class="sys-tab-btn" data-tab="gacha">Rút Thưởng</button>

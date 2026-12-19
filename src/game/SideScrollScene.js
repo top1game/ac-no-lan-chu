@@ -86,6 +86,11 @@ export class SideScrollScene extends Phaser.Scene {
     this.orbitAngle = 0;
     this.heroTexKey = 'hero_realm_0';
     this.nearbyNpc = null;
+    this.touchInput = { left: false, right: false, charge: false };
+  }
+
+  setTouchInput(key, active) {
+    this.touchInput[key] = !!active;
   }
 
   init(data) {
@@ -154,6 +159,9 @@ export class SideScrollScene extends Phaser.Scene {
     // Camera
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.startFollow(this.player, true, 0.14, 0.14);
+    this.input.addPointer(2);
+    this.updateCameraZoom();
+    this.scale.on('resize', () => this.updateCameraZoom());
 
     // Colliders
     this.physics.add.collider(this.player, this.platforms);
@@ -216,7 +224,9 @@ export class SideScrollScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer) => {
       if (this.isPaused) return;
-      if (pointer.leftButtonDown()) {
+      // On touch devices, virtual D-pad & action buttons handle combat; tapping stage still aims & attacks if not tapping near bottom touch zones
+      if (pointer.wasTouch && pointer.y > this.scale.height * 0.62) return;
+      if (pointer.leftButtonDown() || pointer.wasTouch) {
         const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         this.facing = wp.x >= this.player.x ? 1 : -1;
         this.player.setFlipX(this.facing < 0);
@@ -226,6 +236,18 @@ export class SideScrollScene extends Phaser.Scene {
 
     if (this.bridge?.onSceneReady) {
       this.bridge.onSceneReady(this);
+    }
+  }
+
+  updateCameraZoom() {
+    const w = this.scale.width;
+    const h = this.scale.height;
+    if (w < 520) {
+      this.cameras.main.setZoom(0.66);
+    } else if (w < 920 || h < 450) {
+      this.cameras.main.setZoom(0.8);
+    } else {
+      this.cameras.main.setZoom(1);
     }
   }
 
@@ -597,8 +619,8 @@ export class SideScrollScene extends Phaser.Scene {
       this.jumpsLeft = hasLuuVan ? 2 : 1;
     }
 
-    // Dragon-Boy Ki Charging [C]
-    this.isCharging = this.keys.c.isDown && onGround && !this.isAttacking;
+    // Dragon-Boy Ki Charging [C] (Keyboard or Virtual Touch)
+    this.isCharging = (this.keys.c.isDown || this.touchInput.charge) && onGround && !this.isAttacking;
     if (this.isCharging) {
       this.player.setVelocityX(0);
       if (this.player.anims.currentAnim?.key !== `${this.heroTexKey}_charge`) {
@@ -623,12 +645,12 @@ export class SideScrollScene extends Phaser.Scene {
       // Passive MP regen
       this.mp = Math.min(this.maxMp, this.mp + delta * 0.009);
 
-      // Horizontal Movement
+      // Horizontal Movement (Keyboard + Touch)
       let vx = 0;
-      if (this.keys.a.isDown || this.keys.left.isDown) {
+      if (this.keys.a.isDown || this.keys.left.isDown || this.touchInput.left) {
         vx = -stats.speed;
         this.facing = -1;
-      } else if (this.keys.d.isDown || this.keys.right.isDown) {
+      } else if (this.keys.d.isDown || this.keys.right.isDown || this.touchInput.right) {
         vx = stats.speed;
         this.facing = 1;
       }
@@ -1197,6 +1219,7 @@ export class SideScrollScene extends Phaser.Scene {
       maxHp: this.maxHp,
       mp: Math.round(this.mp),
       maxMp: this.maxMp,
+      hasNearbyNpc: !!this.nearbyNpc,
       cooldowns: {
         dash: Math.max(0, this.cooldowns.dash - now),
         kiBlast: Math.max(0, this.cooldowns.kiBlast - now),

@@ -1,4 +1,4 @@
-// Dexie.js IndexedDB Database Layer cho Game Ác Nô Lấn Chủ
+// Dexie.js IndexedDB Database Layer (có fallback localStorage cho Safari chế độ riêng tư)
 import Dexie from 'dexie';
 
 export const db = new Dexie('Top1Game_AcNoLanChu_DB');
@@ -10,6 +10,36 @@ db.version(1).stores({
   settings: 'key'
 });
 
+const LS_PREFIX = 't1g_acnolanchu_';
+
+function deepClone(obj) {
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(obj);
+    } catch {
+      // fallback
+    }
+  }
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function lsGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function lsSet(key, val) {
+  try {
+    localStorage.setItem(LS_PREFIX + key, JSON.stringify(val));
+  } catch {
+    // ignore quota
+  }
+}
+
 export function createInitialPlayerState() {
   return {
     id: 'autosave',
@@ -17,9 +47,9 @@ export function createInitialPlayerState() {
     updatedAt: Date.now(),
     name: 'Thẩm Dục',
     age: 14,
-    majorRealm: 0, // Đoán Thể Cảnh
-    subRealm: 2,   // Tam Trọng (Chương 1 khởi đầu)
-    boneRootIdx: 0, // Hạ Phẩm
+    majorRealm: 0,
+    subRealm: 2,
+    boneRootIdx: 0,
     killingPoints: 0,
     totalKills: 0,
     totalKpEarned: 0,
@@ -28,7 +58,6 @@ export function createInitialPlayerState() {
     unlockedWeapons: ['pham_kiem'],
     starterOpened: false,
     systemUpgraded: false,
-    // Skill mastery tiers (0 = chưa học, 1 = Nhập Môn .. 5 = Viên Mãn)
     skills: {
       liet_duong_cong: 2,
       ngu_thuy_dan_cong: 0,
@@ -55,19 +84,30 @@ export function createInitialPlayerState() {
 
 export async function saveGameState(state, slotId = 'autosave', slotName = null) {
   const payload = {
-    ...structuredClone(state),
+    ...deepClone(state),
     id: slotId,
     slotName: slotName || state.slotName || slotId,
     updatedAt: Date.now()
   };
-  await db.saves.put(payload);
+  try {
+    await db.saves.put(payload);
+  } catch {
+    const all = lsGet('saves', {});
+    all[slotId] = payload;
+    lsSet('saves', all);
+  }
   return payload;
 }
 
 export async function loadGameState(slotId = 'autosave') {
-  const record = await db.saves.get(slotId);
+  let record = null;
+  try {
+    record = await db.saves.get(slotId);
+  } catch {
+    const all = lsGet('saves', {});
+    record = all[slotId] || null;
+  }
   if (!record) return null;
-  // Merge with defaults to remain forward-compatible
   const defaults = createInitialPlayerState();
   return {
     ...defaults,
@@ -78,50 +118,85 @@ export async function loadGameState(slotId = 'autosave') {
 }
 
 export async function listSaveSlots() {
-  return db.saves.orderBy('updatedAt').reverse().toArray();
+  try {
+    return await db.saves.orderBy('updatedAt').reverse().toArray();
+  } catch {
+    const all = lsGet('saves', {});
+    return Object.values(all).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
 }
 
 export async function deleteSaveSlot(slotId) {
-  await db.saves.delete(slotId);
+  try {
+    await db.saves.delete(slotId);
+  } catch {
+    const all = lsGet('saves', {});
+    delete all[slotId];
+    lsSet('saves', all);
+  }
 }
 
 export async function unlockCodexEntry(profileId) {
   if (!profileId) return;
-  const existing = await db.codex.get(profileId);
-  if (!existing) {
-    await db.codex.put({ id: profileId, unlockedAt: Date.now() });
+  try {
+    const existing = await db.codex.get(profileId);
+    if (!existing) {
+      await db.codex.put({ id: profileId, unlockedAt: Date.now() });
+    }
+  } catch {
+    const list = lsGet('codex', []);
+    if (!list.includes(profileId)) {
+      list.push(profileId);
+      lsSet('codex', list);
+    }
   }
 }
 
 export async function getUnlockedCodexIds() {
-  const rows = await db.codex.toArray();
-  return rows.map((r) => r.id);
+  try {
+    const rows = await db.codex.toArray();
+    return rows.map((r) => r.id);
+  } catch {
+    return lsGet('codex', []);
+  }
 }
 
 export async function addChronicle(message, type = 'system') {
-  await db.chronicles.add({
-    timestamp: Date.now(),
-    type,
-    message
-  });
-  // Keep latest 120 logs
-  const count = await db.chronicles.count();
-  if (count > 120) {
-    const oldest = await db.chronicles.orderBy('id').limit(count - 120).toArray();
-    await db.chronicles.bulkDelete(oldest.map((o) => o.id));
+  try {
+    await db.chronicles.add({ timestamp: Date.now(), type, message });
+    const count = await db.chronicles.count();
+    if (count > 120) {
+      const oldest = await db.chronicles.orderBy('id').limit(count - 120).toArray();
+      await db.chronicles.bulkDelete(oldest.map((o) => o.id));
+    }
+  } catch {
+    const logs = lsGet('chronicles', []);
+    logs.unshift({ id: Date.now(), timestamp: Date.now(), type, message });
+    lsSet('chronicles', logs.slice(0, 60));
   }
 }
 
 export async function getRecentChronicles(limit = 50) {
-  const rows = await db.chronicles.orderBy('id').reverse().limit(limit).toArray();
-  return rows;
+  try {
+    return await db.chronicles.orderBy('id').reverse().limit(limit).toArray();
+  } catch {
+    return lsGet('chronicles', []).slice(0, limit);
+  }
 }
 
 export async function getSetting(key, fallback = null) {
-  const row = await db.settings.get(key);
-  return row ? row.value : fallback;
+  try {
+    const row = await db.settings.get(key);
+    return row ? row.value : fallback;
+  } catch {
+    return lsGet(`set_${key}`, fallback);
+  }
 }
 
 export async function setSetting(key, value) {
-  await db.settings.put({ key, value });
+  try {
+    await db.settings.put({ key, value });
+  } catch {
+    lsSet(`set_${key}`, value);
+  }
 }

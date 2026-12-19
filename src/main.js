@@ -95,8 +95,24 @@ async function bootstrap() {
 
   game.scene.add('SideScrollScene', SideScrollScene, true, { bridge });
 
-  // Unlock Web Audio on first user click
-  window.addEventListener('pointerdown', () => soundEngine.ensureCtx(), { once: true });
+  // Sync Phaser canvas cleanly on iOS Safari orientation / toolbar collapse
+  const syncResize = () => {
+    const w = stageEl.clientWidth || window.innerWidth;
+    const h = stageEl.clientHeight || window.innerHeight;
+    if (w > 0 && h > 0) {
+      game.scale.resize(w, h);
+    }
+  };
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncResize).observe(stageEl);
+  }
+  window.visualViewport?.addEventListener('resize', syncResize);
+
+  // Unlock Web Audio on first user interaction (iOS Safari requires touchend/touchstart)
+  const unlockAudio = () => soundEngine.ensureCtx();
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('touchstart', unlockAudio, { passive: true });
+  window.addEventListener('touchend', unlockAudio, { passive: true });
 }
 
 bootstrap();
