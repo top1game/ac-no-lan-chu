@@ -29,6 +29,7 @@ import {
 } from '../db/database.js';
 import { soundEngine } from '../audio/soundEngine.js';
 import { renderPortraitSvg } from './portraits.js';
+import { getHeroRealmStyle } from '../game/SpriteFactory.js';
 
 export class SystemUI {
   constructor(initialState) {
@@ -41,7 +42,7 @@ export class SystemUI {
     this.chronicles = [];
     this.gachaSpinning = false;
     this.pendingSkillSelect = null; // for Viên Mãn Võ Kỹ Thẻ
-    this.lastHud = { hp: 120, maxHp: 120, autoFire: true, stealthActive: false, cooldowns: {} };
+    this.lastHud = { hp: 120, maxHp: 120, mp: 100, maxMp: 100, cooldowns: {} };
   }
 
   async init(scene) {
@@ -126,7 +127,9 @@ export class SystemUI {
       el.addEventListener('click', () => {
         const act = el.dataset.action;
         if (!this.scene) return;
-        if (act === 'dash') this.scene.tryDash();
+        if (act === 'melee') this.scene.tryMeleeAttack();
+        else if (act === 'kiBlast') this.scene.tryKiBlast();
+        else if (act === 'dash') this.scene.tryDash();
         else if (act === 'skill1') this.scene.trySkill1();
         else if (act === 'skill2') this.scene.trySkill2();
         else if (act === 'skill3') this.scene.trySkill3();
@@ -629,10 +632,18 @@ export class SystemUI {
   updateHpBar() {
     const hpFill = document.getElementById('hud-hp-fill');
     const hpTxt = document.getElementById('hud-hp-text');
-    if (!hpFill || !hpTxt) return;
-    const pct = Math.max(0, Math.min(100, (this.lastHud.hp / Math.max(1, this.lastHud.maxHp)) * 100));
-    hpFill.style.width = `${pct}%`;
-    hpTxt.textContent = `${this.lastHud.hp} / ${this.lastHud.maxHp}`;
+    if (hpFill && hpTxt) {
+      const pct = Math.max(0, Math.min(100, (this.lastHud.hp / Math.max(1, this.lastHud.maxHp)) * 100));
+      hpFill.style.width = `${pct}%`;
+      hpTxt.textContent = `${this.lastHud.hp} / ${this.lastHud.maxHp}`;
+    }
+    const mpFill = document.getElementById('hud-mp-fill');
+    const mpTxt = document.getElementById('hud-mp-text');
+    if (mpFill && mpTxt) {
+      const mpPct = Math.max(0, Math.min(100, ((this.lastHud.mp ?? 100) / Math.max(1, this.lastHud.maxMp ?? 100)) * 100));
+      mpFill.style.width = `${mpPct}%`;
+      mpTxt.textContent = `${this.lastHud.mp ?? 100} / ${this.lastHud.maxMp ?? 100}`;
+    }
   }
 
   renderHotbar() {
@@ -653,9 +664,6 @@ export class SystemUI {
     const potCount = this.state.inventory.hoi_huyet_dan || 0;
     const potBadge = document.getElementById('hotbar-heal-count');
     if (potBadge) potBadge.textContent = potCount;
-
-    const autoBadge = document.getElementById('hotbar-autofire-state');
-    if (autoBadge) autoBadge.textContent = this.lastHud.autoFire ? 'BẬT' : 'TẮT';
   }
 
   renderHotbarCooldowns(hud) {
@@ -672,8 +680,6 @@ export class SystemUI {
         }
       }
     });
-    const autoBadge = document.getElementById('hotbar-autofire-state');
-    if (autoBadge) autoBadge.textContent = hud.autoFire ? 'BẬT' : 'TẮT';
   }
 
   renderTabContent() {
@@ -694,6 +700,8 @@ export class SystemUI {
     const canUpRealm = this.state.killingPoints >= nextCost && nextCost !== Infinity;
     const stats = this.scene ? this.scene.getEffectiveStats() : computeRealmStats(this.state.majorRealm, this.state.subRealm, this.state.boneRootIdx);
     const weapon = WEAPONS[this.state.equippedWeapon] || WEAPONS.pham_kiem;
+
+    const realmStyle = getHeroRealmStyle(this.state.majorRealm);
 
     const starterBanner = (this.state.inventory.tan_thu_goi_qua || 0) > 0
       ? `<div class="starter-cta">
@@ -753,6 +761,7 @@ export class SystemUI {
           </div>
         </div>
         <div class="stat-line"><span>Căn cốt:</span><strong style="color:${bone.color}">${bone.name}</strong></div>
+        <div class="stat-line"><span>Hình thái biến thân:</span><strong style="color:${info.major.color}">${realmStyle.name}</strong></div>
         <div class="stat-line"><span>Binh khí:</span><strong style="color:${weapon.color}">${weapon.name}</strong></div>
         <div class="stat-line"><span>Điểm Giết Chóc:</span><strong class="kp-num">${this.state.killingPoints.toLocaleString('vi-VN')}</strong></div>
         <div class="mini-stats-grid">

@@ -1,7 +1,7 @@
 // Khởi chạy Game Ác Nô Lấn Chủ: Giết Chóc Hệ Thống
 import Phaser from 'phaser';
 import './styles/main.css';
-import { ArenaScene } from './game/ArenaScene.js';
+import { SideScrollScene } from './game/SideScrollScene.js';
 import { SystemUI } from './ui/SystemUI.js';
 import {
   createInitialPlayerState,
@@ -28,9 +28,8 @@ async function bootstrap() {
     onHudUpdate: (hud) => {
       ui.updateHud(hud);
     },
-    onAutoFireToggle: (autoFire) => {
-      ui.lastHud.autoFire = autoFire;
-      ui.renderHotbar();
+    onNpcTalk: (npcId, line) => {
+      ui.playDialogue([{ speaker: npcId, text: line }]);
     },
     onWaveUpdate: (label, cur, total) => {
       const el = document.getElementById('hud-wave');
@@ -94,7 +93,7 @@ async function bootstrap() {
     scene: []
   });
 
-  game.scene.add('ArenaScene', ArenaScene, true, { bridge });
+  game.scene.add('SideScrollScene', SideScrollScene, true, { bridge });
 
   // Unlock Web Audio on first user click
   window.addEventListener('pointerdown', () => soundEngine.ensureCtx(), { once: true });

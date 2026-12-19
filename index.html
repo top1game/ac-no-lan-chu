@@ -22,9 +22,15 @@
       </div>
 
       <div class="hud-center">
-        <div class="hp-wrap">
-          <div class="hp-label"><span>SINH LỰC</span><span id="hud-hp-text">120 / 120</span></div>
-          <div class="hp-track"><div id="hud-hp-fill" class="hp-fill"></div></div>
+        <div class="bars-col">
+          <div class="hp-wrap">
+            <div class="hp-label"><span>SINH LỰC</span><span id="hud-hp-text">120 / 120</span></div>
+            <div class="hp-track"><div id="hud-hp-fill" class="hp-fill"></div></div>
+          </div>
+          <div class="hp-wrap">
+            <div class="hp-label mp-label"><span>LINH LỰC (Tụ Khí [C])</span><span id="hud-mp-text">100 / 100</span></div>
+            <div class="hp-track mp-track"><div id="hud-mp-fill" class="mp-fill"></div></div>
+          </div>
         </div>
         <div class="hud-pills">
           <div class="hud-pill"><span>Cảnh giới</span><strong id="hud-realm">Đoán Thể Tam Trọng</strong></div>
@@ -51,32 +57,38 @@
 
         <!-- BOTTOM SKILL HOTBAR -->
         <div id="skill-hotbar">
-          <div class="hotbar-slot" data-action="dash" title="Lưu Vân Thân Pháp: Lướt nhanh né đòn">
-            <kbd>Space</kbd><span class="slot-name">Lưu Vân</span><span class="slot-cd hidden"></span>
+          <div class="hotbar-slot" data-action="melee" title="Vung Kiếm Cận Chiến Combo 3 Đòn (J / Z / Click)">
+            <kbd>J / Click</kbd><span class="slot-name">Chém Kiếm</span>
           </div>
-          <div class="hotbar-slot" data-action="skill1" title="Thần Mạch 13 Kiếm: Trảm xuất 13 đạo kiếm quang">
+          <div class="hotbar-slot" data-action="kiBlast" title="Phóng Chân Thủy Phi Kiếm (K / X) - Tốn 12 Linh Lực">
+            <kbd>K / X</kbd><span class="slot-name">Phi Kiếm</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" title="Giữ phím C để gồng Tụ Khí hồi Sinh Lực & Linh Lực như Cậu Bé Rồng">
+            <kbd>Giữ C</kbd><span class="slot-name">Tụ Khí</span>
+          </div>
+          <div class="hotbar-slot" data-action="dash" title="Lưu Vân Thân Pháp: Lướt nhanh & mở khóa Nhảy Kép">
+            <kbd>Shift/L</kbd><span class="slot-name">Lưu Vân</span><span class="slot-cd hidden"></span>
+          </div>
+          <div class="hotbar-slot" data-action="skill1" title="Thần Mạch 13 Kiếm: Trảm xuất kiếm quang">
             <kbd>1</kbd><span class="slot-name">13 Kiếm</span><span class="slot-cd hidden"></span>
           </div>
           <div class="hotbar-slot" data-action="skill2" title="Huyết Thi Trảo: Choáng & Hút Sinh Lực">
             <kbd>2</kbd><span class="slot-name">Huyết Trảo</span><span class="slot-cd hidden"></span>
           </div>
-          <div class="hotbar-slot" data-action="skill3" title="Cửu Kiếm Trảm Thiên Trận: Tuyệt kỹ toàn màn hình">
+          <div class="hotbar-slot" data-action="skill3" title="Cửu Kiếm Trảm Thiên Trận: Mưa kiếm từ trời">
             <kbd>3</kbd><span class="slot-name">Cửu Kiếm</span><span class="slot-cd hidden"></span>
           </div>
           <div class="hotbar-slot" data-action="eye" title="Nhìn Rõ Chi Nhãn: Soi thông tin & +25% sát thương địch">
             <kbd>Q</kbd><span class="slot-name">Nhìn Rõ</span><span class="slot-cd hidden"></span>
           </div>
-          <div class="hotbar-slot" data-action="treasure" title="Tầm Bảo Thần Thông: Hiện bảo rương trên bản đồ">
+          <div class="hotbar-slot" data-action="treasure" title="Tầm Bảo Thần Thông: Hiện bảo rương trên mái nhà">
             <kbd>E</kbd><span class="slot-name">Tầm Bảo</span><span class="slot-cd hidden"></span>
           </div>
-          <div class="hotbar-slot" data-action="stealth" title="Ẩn Khí Quyết (Lão Lục): Đòn đầu tiên gây 2.5x bạo kích">
+          <div class="hotbar-slot" data-action="stealth" title="Ẩn Khí Quyết (Lão Lục): Đòn tiếp theo gây 2.5x bạo kích">
             <kbd>R</kbd><span class="slot-name">Lão Lục</span><span class="slot-cd hidden"></span>
           </div>
           <div class="hotbar-slot" data-action="heal" title="Dùng Hồi Huyết Đan (+60% HP)">
             <kbd>H</kbd><span class="slot-name">Đan (<span id="hotbar-heal-count">0</span>)</span>
-          </div>
-          <div class="hotbar-slot autofire-slot" title="Nhấn phím F trong trận để bật/tắt Tự Động Ngự Kiếm">
-            <kbd>F</kbd><span class="slot-name">Auto: <b id="hotbar-autofire-state">BẬT</b></span>
           </div>
         </div>
 
@@ -137,13 +149,15 @@
     <div class="modal-card">
       <div class="sys-card-head"><span>HƯỚNG DẪN ĐIỀU KHIỂN PC</span></div>
       <ul class="help-list">
-        <li><b>W A S D / Phím Mũi Tên</b>: Di chuyển Thẩm Dục quanh chiến trường.</li>
-        <li><b>Chuột Trái / Tự Động [F]</b>: Phóng phi kiếm Chân Thủy Cửu Kiếm hướng theo con trỏ hoặc tự ngắm kẻ địch gần nhất.</li>
-        <li><b>Space</b>: Thi triển «Lưu Vân Thân Pháp» lướt né đòn.</li>
+        <li><b>A / D hoặc ← / →</b>: Chạy trái / phải qua các cảnh quan cổ trang.</li>
+        <li><b>W / ↑ / Space</b>: Nhảy lên mái nhà & bệ đá (học «Lưu Vân» để mở khóa Nhảy Kép).</li>
+        <li><b>J / Z / Chuột Trái</b>: Chém kiếm cận chiến Combo 3 đòn, hất văng kẻ địch.</li>
+        <li><b>K / X</b>: Phóng Chân Thủy Phi Kiếm tầm xa (tốn Linh Lực).</li>
+        <li><b>Giữ phím C</b>: Gồng Tụ Khí (phong cách Cậu Bé Rồng) hồi nhanh Sinh Lực & Linh Lực!</li>
+        <li><b>Shift / L</b>: Thi triển «Lưu Vân Thân Pháp» lướt để lại tàn ảnh.</li>
         <li><b>1 / 2 / 3</b>: Tung «Thần Mạch 13 Kiếm», «Huyết Thi Trảo», «Cửu Kiếm Trảm Thiên Trận».</li>
-        <li><b>Q / E / R</b>: Kích hoạt «Nhìn Rõ Chi Nhãn» (soi thông tin + lộ yếu điểm), «Tầm Bảo Thần Thông» (tìm bảo rương), «Ẩn Khí Quyết» (Lão Lục đánh lén 2.5x).</li>
-        <li><b>H</b>: Uống nhanh Hồi Huyết Đan.</li>
-        <li><b>Dữ liệu lưu tự động vào IndexedDB</b> mỗi 15 giây và sau mỗi trận / đột phá.</li>
+        <li><b>Q / E / R / F</b>: «Nhìn Rõ Chi Nhãn», «Tầm Bảo Thần Thông», «Ẩn Khí Quyết», và nói chuyện NPC (<b>F</b>).</li>
+        <li><b>Đột phá Đại Cảnh Giới</b> sẽ biến đổi y phục, kiểu tóc, hào quang & số phi kiếm sau lưng!</li>
       </ul>
       <button id="btn-close-help" class="btn-cyan" style="width:100%; margin-top:12px;">Đã Hiểu</button>
     </div>
