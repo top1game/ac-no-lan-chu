@@ -128,52 +128,62 @@ export class SystemUI {
       document.getElementById('touch-controls')?.classList.toggle('force-show');
     });
 
-    // Bind Multi-Touch Dragon-Boy Controls for iPhone Safari
-    const bindHoldBtn = (id, keyName) => {
+    // Bind Multi-Touch Dragon-Boy Controls via unified Pointer Events (no double-fire, zero stuck keys!)
+    const bindHoldBtn = (id, keyName, tapHandler = null) => {
       const btn = document.getElementById(id);
       if (!btn) return;
       const start = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         soundEngine.ensureCtx();
         btn.classList.add('pressed');
+        try { btn.setPointerCapture(e.pointerId); } catch {}
         this.scene?.setTouchInput(keyName, true);
+        if (tapHandler) tapHandler();
       };
       const end = (e) => {
         e.preventDefault();
         btn.classList.remove('pressed');
+        try { if (btn.hasPointerCapture(e.pointerId)) btn.releasePointerCapture(e.pointerId); } catch {}
         this.scene?.setTouchInput(keyName, false);
       };
-      btn.addEventListener('touchstart', start, { passive: false });
-      btn.addEventListener('touchend', end, { passive: false });
-      btn.addEventListener('touchcancel', end, { passive: false });
-      btn.addEventListener('mousedown', start);
-      btn.addEventListener('mouseup', end);
-      btn.addEventListener('mouseleave', end);
+      btn.addEventListener('pointerdown', start, { passive: false });
+      btn.addEventListener('pointerup', end, { passive: false });
+      btn.addEventListener('pointercancel', end, { passive: false });
+      btn.addEventListener('lostpointercapture', end);
     };
 
     bindHoldBtn('tc-left', 'left');
     bindHoldBtn('tc-right', 'right');
     bindHoldBtn('tc-charge', 'charge');
+    bindHoldBtn('tc-melee', 'meleeHold', () => this.scene?.tryMeleeAttack());
+    bindHoldBtn('tc-ki', 'kiHold', () => this.scene?.tryKiBlast());
 
     const bindTapBtn = (id, handler) => {
       const btn = document.getElementById(id);
       if (!btn) return;
-      const fire = (e) => {
+      btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
+        e.stopPropagation();
         soundEngine.ensureCtx();
         btn.classList.add('pressed');
         setTimeout(() => btn.classList.remove('pressed'), 120);
         handler();
-      };
-      btn.addEventListener('touchstart', fire, { passive: false });
-      btn.addEventListener('mousedown', fire);
+      }, { passive: false });
     };
 
     bindTapBtn('tc-jump', () => this.scene?.tryJump());
-    bindTapBtn('tc-melee', () => this.scene?.tryMeleeAttack());
-    bindTapBtn('tc-ki', () => this.scene?.tryKiBlast());
     bindTapBtn('tc-dash', () => this.scene?.tryDash());
     bindTapBtn('tc-talk', () => this.scene?.tryTalkNpc());
+
+    const clearAllTouch = () => {
+      document.querySelectorAll('.tc-btn.pressed').forEach((b) => b.classList.remove('pressed'));
+      this.scene?.resetTouchInputs();
+    };
+    window.addEventListener('blur', clearAllTouch);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearAllTouch();
+    });
 
     // Hotkey H for Hồi Huyết Đan & Tab to pulse System
     window.addEventListener('keydown', (e) => {
@@ -186,9 +196,12 @@ export class SystemUI {
       }
     });
 
-    // Clickable skill hotbar buttons
+    // Instant PointerDown response on skill hotbar buttons (no 300ms click delay on iOS!)
     document.querySelectorAll('.hotbar-slot[data-action]').forEach((el) => {
-      el.addEventListener('click', () => {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        soundEngine.ensureCtx();
         const act = el.dataset.action;
         if (!this.scene) return;
         if (act === 'melee') this.scene.tryMeleeAttack();
@@ -201,7 +214,7 @@ export class SystemUI {
         else if (act === 'treasure') this.scene.tryTreasureSeek();
         else if (act === 'stealth') this.scene.tryStealth();
         else if (act === 'heal') this.useItem('hoi_huyet_dan');
-      });
+      }, { passive: false });
     });
   }
 

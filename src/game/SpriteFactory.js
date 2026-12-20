@@ -62,44 +62,64 @@ function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   let charging = false;
   let hurting = false;
 
-  if (frameIdx === 1) {
-    bobY = 1.5;
-    armAng = 0.45;
-  } else if (frameIdx >= 2 && frameIdx <= 5) {
-    const phase = [0, 1, 0, -1][frameIdx - 2];
-    bobY = Math.abs(phase) * -2;
-    legL = phase * 9;
-    legR = -phase * 9;
-    armAng = 0.25 + phase * 0.4;
-    lean = 0.08;
-  } else if (frameIdx === 6 || frameIdx === 7) {
-    bobY = frameIdx === 6 ? -4 : 2;
+  if (frameIdx >= 0 && frameIdx <= 3) {
+    // 4-frame smooth breathing idle
+    const b = [0, 1.2, 2.0, 1.0][frameIdx];
+    bobY = b;
+    armAng = 0.32 + b * 0.06;
+  } else if (frameIdx >= 4 && frameIdx <= 7) {
+    // 4-frame energetic run cycle
+    const phase = [0, 1, 0, -1][frameIdx - 4];
+    bobY = Math.abs(phase) * -2.5;
+    legL = phase * 10;
+    legR = -phase * 10;
+    armAng = 0.25 + phase * 0.45;
+    lean = 0.1;
+  } else if (frameIdx === 8 || frameIdx === 9) {
+    // Jump & Fall
+    bobY = frameIdx === 8 ? -4 : 2;
     legL = -5;
     legR = 6;
     armAng = -0.4;
     swordAng = -1.1;
-  } else if (frameIdx === 8) {
-    lean = 0.16;
-    armAng = -1.2;
-    swordAng = -1.8;
-  } else if (frameIdx === 9) {
-    lean = 0.26;
-    armAng = 0.55;
-    swordAng = 0.25;
-  } else if (frameIdx === 10) {
-    lean = 0.18;
-    armAng = 0.15;
-    swordAng = 1.2;
-  } else if (frameIdx === 11 || frameIdx === 12) {
+  } else if (frameIdx === 10 || frameIdx === 11) {
+    // Combo 1: Horizontal Forward Slash
+    lean = frameIdx === 10 ? 0.05 : 0.24;
+    armAng = frameIdx === 10 ? -0.9 : 0.45;
+    swordAng = frameIdx === 10 ? -1.4 : 0.85;
+    legL = -4;
+    legR = 6;
+  } else if (frameIdx === 12 || frameIdx === 13) {
+    // Combo 2: Rising Uppercut Slash
+    lean = frameIdx === 12 ? 0.18 : -0.05;
+    armAng = frameIdx === 12 ? 0.9 : -1.15;
+    swordAng = frameIdx === 12 ? 1.1 : -0.55;
+    bobY = frameIdx === 13 ? -3 : 1;
+  } else if (frameIdx === 14 || frameIdx === 15) {
+    // Combo 3: Heavy Overhead Lunge Slam
+    lean = frameIdx === 14 ? -0.1 : 0.34;
+    armAng = frameIdx === 14 ? -1.55 : 0.72;
+    swordAng = frameIdx === 14 ? -1.7 : 0.5;
+    legL = -7;
+    legR = 8;
+  } else if (frameIdx === 16 || frameIdx === 17) {
+    // Skill Cast: Forward Sword Thrust / Ki Channeling
+    lean = 0.2;
+    armAng = frameIdx === 16 ? -0.35 : -0.05;
+    swordAng = frameIdx === 16 ? 1.3 : 1.55;
+    bobY = frameIdx === 17 ? -2 : 0;
+  } else if (frameIdx === 18 || frameIdx === 19) {
+    // Dragon-Boy Ki Charge
     charging = true;
-    bobY = frameIdx === 12 ? 2 : 0;
+    bobY = frameIdx === 19 ? 2 : 0;
     legL = -7;
     legR = 7;
     armAng = 1.05;
     swordAng = -1.35;
-  } else if (frameIdx === 13) {
+  } else if (frameIdx === 20) {
+    // Hurt recoil
     hurting = true;
-    lean = -0.22;
+    lean = -0.24;
     bobY = -2;
   }
 
@@ -315,7 +335,7 @@ export function generateHeroSheet(scene, majorRealm = 0) {
   if (scene.textures.exists(key)) return key;
 
   const style = getHeroRealmStyle(majorRealm);
-  const frames = 14;
+  const frames = 21;
   const fw = 96;
   const fh = 96;
   const canvas = document.createElement('canvas');
@@ -336,7 +356,7 @@ export function generateHeroSheet(scene, majorRealm = 0) {
 
 export function generateCharacterSheet(scene, key, cfg) {
   if (scene.textures.exists(key)) return key;
-  const frames = 14;
+  const frames = 21;
   const fw = 96;
   const fh = 96;
   const canvas = document.createElement('canvas');
@@ -356,12 +376,16 @@ export function generateCharacterSheet(scene, key, cfg) {
 
 export function ensureAllCharacterAnims(scene, textureKey) {
   const anims = [
-    { name: `${textureKey}_idle`, start: 0, end: 1, rate: 3, repeat: -1 },
-    { name: `${textureKey}_run`, start: 2, end: 5, rate: 10, repeat: -1 },
-    { name: `${textureKey}_jump`, start: 6, end: 7, rate: 4, repeat: 0 },
-    { name: `${textureKey}_atk`, start: 8, end: 10, rate: 15, repeat: 0 },
-    { name: `${textureKey}_charge`, start: 11, end: 12, rate: 8, repeat: -1 },
-    { name: `${textureKey}_hurt`, start: 13, end: 13, rate: 6, repeat: 0 }
+    { name: `${textureKey}_idle`, start: 0, end: 3, rate: 5, repeat: -1 },
+    { name: `${textureKey}_run`, start: 4, end: 7, rate: 11, repeat: -1 },
+    { name: `${textureKey}_jump`, start: 8, end: 9, rate: 5, repeat: 0 },
+    { name: `${textureKey}_atk1`, start: 10, end: 11, rate: 14, repeat: 0 },
+    { name: `${textureKey}_atk2`, start: 12, end: 13, rate: 14, repeat: 0 },
+    { name: `${textureKey}_atk3`, start: 14, end: 15, rate: 14, repeat: 0 },
+    { name: `${textureKey}_cast`, start: 16, end: 17, rate: 12, repeat: 0 },
+    { name: `${textureKey}_atk`, start: 10, end: 15, rate: 16, repeat: 0 },
+    { name: `${textureKey}_charge`, start: 18, end: 19, rate: 9, repeat: -1 },
+    { name: `${textureKey}_hurt`, start: 20, end: 20, rate: 8, repeat: 0 }
   ];
   anims.forEach((a) => {
     if (!scene.anims.exists(a.name)) {

@@ -64,8 +64,11 @@ export class SideScrollScene extends Phaser.Scene {
 
     this.facing = 1; // 1 right, -1 left
     this.jumpsLeft = 1;
-    this.isAttacking = false;
+    this.attackAnimUntil = 0;
+    this.nextMeleeAt = 0;
+    this.meleeBufferedUntil = 0;
     this.comboStep = 0;
+    this.comboResetAt = 0;
     this.isCharging = false;
     this.stealthActive = false;
     this.stealthEndTime = 0;
@@ -86,11 +89,20 @@ export class SideScrollScene extends Phaser.Scene {
     this.orbitAngle = 0;
     this.heroTexKey = 'hero_realm_0';
     this.nearbyNpc = null;
-    this.touchInput = { left: false, right: false, charge: false };
+    this.touchInput = { left: false, right: false, charge: false, meleeHold: false, kiHold: false };
   }
 
   setTouchInput(key, active) {
     this.touchInput[key] = !!active;
+  }
+
+  resetTouchInputs() {
+    this.touchInput.left = false;
+    this.touchInput.right = false;
+    this.touchInput.charge = false;
+    this.touchInput.meleeHold = false;
+    this.touchInput.kiHold = false;
+    this.meleeBufferedUntil = 0;
   }
 
   init(data) {
@@ -224,9 +236,9 @@ export class SideScrollScene extends Phaser.Scene {
 
     this.input.on('pointerdown', (pointer) => {
       if (this.isPaused) return;
-      // On touch devices, virtual D-pad & action buttons handle combat; tapping stage still aims & attacks if not tapping near bottom touch zones
-      if (pointer.wasTouch && pointer.y > this.scale.height * 0.62) return;
-      if (pointer.leftButtonDown() || pointer.wasTouch) {
+      // On touch devices, virtual controls handle movement & combat; only tap-to-slash on desktop or upper arena area
+      if (pointer.wasTouch && pointer.y > this.scale.height * 0.56) return;
+      if (!pointer.wasTouch && pointer.leftButtonDown()) {
         const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
         this.facing = wp.x >= this.player.x ? 1 : -1;
         this.player.setFlipX(this.facing < 0);
@@ -411,6 +423,10 @@ export class SideScrollScene extends Phaser.Scene {
     this.endlessWave = 0;
     this.stageActive = true;
     this.isPaused = false;
+    this.attackAnimUntil = 0;
+    this.nextMeleeAt = 0;
+    this.meleeBufferedUntil = 0;
+    this.resetTouchInputs();
     this.clearStageObjects();
     this.buildStageEnvironment(act);
     this.player.setPosition(220, this.groundY - 60);
@@ -575,6 +591,7 @@ export class SideScrollScene extends Phaser.Scene {
     enemy.isMiniBoss = !!cfg.isMiniBoss;
     enemy.weakenedUntil = 0;
     enemy.stunnedUntil = 0;
+    enemy.knockbackUntil = 0;
     enemy.nextJumpAt = this.time.now + Phaser.Math.Between(1800, 4200);
     enemy.nextRangedAt = this.time.now + Phaser.Math.Between(1600, 3000);
     enemy.play(`${tk}_idle`);
@@ -598,8 +615,12 @@ export class SideScrollScene extends Phaser.Scene {
 
   setPaused(paused) {
     this.isPaused = paused;
-    if (paused) this.physics.pause();
-    else this.physics.resume();
+    if (paused) {
+      this.resetTouchInputs();
+      this.physics.pause();
+    } else {
+      this.physics.resume();
+    }
   }
 
   healPercent(pct) {
@@ -619,19 +640,20 @@ export class SideScrollScene extends Phaser.Scene {
       this.jumpsLeft = hasLuuVan ? 2 : 1;
     }
 
+    const inAtkAnim = time < this.attackAnimUntil;
+
     // Dragon-Boy Ki Charging [C] (Keyboard or Virtual Touch)
-    this.isCharging = (this.keys.c.isDown || this.touchInput.charge) && onGround && !this.isAttacking;
+    this.isCharging = (this.keys.c.isDown || this.touchInput.charge) && onGround && !inAtkAnim;
     if (this.isCharging) {
       this.player.setVelocityX(0);
       if (this.player.anims.currentAnim?.key !== `${this.heroTexKey}_charge`) {
         this.player.play(`${this.heroTexKey}_charge`, true);
       }
-      this.mp = Math.min(this.maxMp, this.mp + delta * 0.055);
-      this.hp = Math.min(this.maxHp, this.hp + Math.max(0.2, this.maxHp * 0.00018 * delta));
-      // Pulse charge aura
+      this.mp = Math.min(this.maxMp, this.mp + delta * 0.06);
+      this.hp = Math.min(this.maxHp, this.hp + Math.max(0.25, this.maxHp * 0.00022 * delta));
       const pulse = 1.15 + Math.sin(time * 0.025) * 0.18;
       this.auraBack.setScale(pulse * 1.25).setFillStyle(0x38bdf8, 0.42);
-      if (Math.random() < 0.22) {
+      if (Math.random() < 0.25) {
         const spark = this.add.circle(
           this.player.x + Phaser.Math.Between(-34, 34),
           this.player.y + 30,
@@ -643,9 +665,9 @@ export class SideScrollScene extends Phaser.Scene {
       }
     } else {
       // Passive MP regen
-      this.mp = Math.min(this.maxMp, this.mp + delta * 0.009);
+      this.mp = Math.min(this.maxMp, this.mp + delta * 0.012);
 
-      // Horizontal Movement (Keyboard + Touch)
+      // Horizontal Movement (Keyboard + Touch) — never locked during attacks!
       let vx = 0;
       if (this.keys.a.isDown || this.keys.left.isDown || this.touchInput.left) {
         vx = -stats.speed;
@@ -657,7 +679,7 @@ export class SideScrollScene extends Phaser.Scene {
       this.player.setVelocityX(vx);
       this.player.setFlipX(this.facing < 0);
 
-      if (!this.isAttacking) {
+      if (!inAtkAnim) {
         if (!onGround) {
           this.player.play(`${this.heroTexKey}_jump`, true);
         } else if (vx !== 0) {
@@ -669,6 +691,18 @@ export class SideScrollScene extends Phaser.Scene {
       const auraPulse = 1 + Math.sin(time * 0.008) * 0.08;
       this.auraBack.setScale(auraPulse);
       this.updateRealmAuraVisuals();
+    }
+
+    // Smooth hold-to-attack & buffered combo execution
+    if (this.keys.j.isDown || this.keys.z.isDown || this.touchInput.meleeHold || time < this.meleeBufferedUntil) {
+      if (time >= this.nextMeleeAt) {
+        this.meleeBufferedUntil = 0;
+        this.tryMeleeAttack();
+      }
+    } else if (this.keys.k.isDown || this.keys.x.isDown || this.touchInput.kiHold) {
+      if (time >= this.cooldowns.kiBlast) {
+        this.tryKiBlast();
+      }
     }
 
     // Position Aura layers around hero
@@ -698,7 +732,7 @@ export class SideScrollScene extends Phaser.Scene {
     this.nearbyNpc = null;
     this.npcs.getChildren().forEach((n) => {
       n.nameTxt?.setPosition(n.x, n.y - 46);
-      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, n.x, n.y) < 90) {
+      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, n.x, n.y) < 95) {
         this.nearbyNpc = n;
       }
     });
@@ -716,11 +750,14 @@ export class SideScrollScene extends Phaser.Scene {
       ch.setFlipX(ch.body.velocity.x < 0);
     });
 
-    // Enemy Side-Scrolling AI
+    // Enemy Side-Scrolling AI (respects knockback & hurt animation!)
     this.enemies.getChildren().forEach((e) => {
       if (!e.active) return;
-      if (e.stunnedUntil > time) {
+      if (e.knockbackUntil > time) {
+        e.play(`${e.texKey}_hurt`, true);
+      } else if (e.stunnedUntil > time) {
         e.setVelocityX(0);
+        e.play(`${e.texKey}_hurt`, true);
       } else {
         const dx = this.player.x - e.x;
         const dy = this.player.y - e.y;
@@ -761,8 +798,8 @@ export class SideScrollScene extends Phaser.Scene {
     // Pickups magnet
     this.pickups.getChildren().forEach((p) => {
       if (!p.active) return;
-      if (Phaser.Math.Distance.Between(p.x, p.y, this.player.x, this.player.y) < 160) {
-        this.physics.moveToObject(p, this.player, 360);
+      if (Phaser.Math.Distance.Between(p.x, p.y, this.player.x, this.player.y) < 180) {
+        this.physics.moveToObject(p, this.player, 380);
       }
     });
 
@@ -774,38 +811,57 @@ export class SideScrollScene extends Phaser.Scene {
   tryJump() {
     if (this.isPaused || !this.playerState || this.jumpsLeft <= 0) return;
     this.jumpsLeft -= 1;
-    this.player.setVelocityY(-590);
+    this.player.setVelocityY(-610);
     soundEngine.playSwordSlash();
   }
 
-  // Cận chiến vung kiếm combo (J / Z / Click) — Không bắn đạn như bắn gà!
+  // Cận chiến vung kiếm combo 3 đòn mượt mà (timestamp + input buffer, không bao giờ kẹt!)
   tryMeleeAttack() {
-    if (this.isPaused || !this.playerState || this.isAttacking) return;
-    this.isAttacking = true;
+    if (this.isPaused || !this.playerState) return;
+    const now = this.time.now;
+    if (now < this.nextMeleeAt) {
+      // Buffer attack so rapid taps flow cleanly into next combo swing
+      this.meleeBufferedUntil = now + 150;
+      return;
+    }
+
+    if (now > this.comboResetAt) {
+      this.comboStep = 0;
+    }
+    const step = this.comboStep;
     this.comboStep = (this.comboStep + 1) % 3;
-    this.player.play(`${this.heroTexKey}_atk`, true);
+    this.comboResetAt = now + 850;
+    this.nextMeleeAt = now + (step === 2 ? 250 : 175);
+    this.attackAnimUntil = now + 220;
+
+    const animName = step === 0 ? `${this.heroTexKey}_atk1` : step === 1 ? `${this.heroTexKey}_atk2` : `${this.heroTexKey}_atk3`;
+    this.player.play(animName, true);
     soundEngine.playSwordSlash();
 
+    // Subtle forward lunge on ground
+    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * (step === 2 ? 14 : 6), 30, this.worldW - 30);
+
     const stats = this.getEffectiveStats();
-    const reachX = this.player.x + this.facing * 54;
+    const reachX = this.player.x + this.facing * 46;
     const reachY = this.player.y;
 
-    // Visual crescent slash arc
-    const slash = this.add.image(reachX, reachY, 'slash_arc').setDepth(26);
+    // Distinct crescent slash arc per combo step
+    const slash = this.add.image(reachX, reachY - (step === 1 ? 8 : 0), 'slash_arc').setDepth(26);
     slash.setFlipX(this.facing < 0);
-    slash.setScale(this.comboStep === 2 ? 1.45 : 1.15);
-    slash.setTint(this.comboStep === 2 ? 0xfde047 : 0x38bdf8);
-    this.tweens.add({ targets: slash, alpha: 0, scale: slash.scale * 1.25, duration: 160, onComplete: () => slash.destroy() });
+    slash.setRotation(step === 1 ? -0.45 * this.facing : step === 2 ? 0.35 * this.facing : 0);
+    slash.setScale(step === 2 ? 1.55 : 1.2);
+    slash.setTint(step === 2 ? 0xfde047 : step === 1 ? 0x67e8f9 : 0x38bdf8);
+    this.tweens.add({ targets: slash, alpha: 0, scale: slash.scale * 1.25, duration: 180, onComplete: () => slash.destroy() });
 
-    // Hitbox check against enemies & chickens
-    const hitRadius = this.comboStep === 2 ? 96 : 82;
+    const hitRadius = step === 2 ? 105 : 92;
     this.enemies.getChildren().forEach((e) => {
       if (!e.active) return;
       if (Phaser.Math.Distance.Between(reachX, reachY, e.x, e.y) <= hitRadius) {
-        const mult = this.comboStep === 2 ? 1.45 : 1.05;
+        const mult = step === 2 ? 1.5 : step === 1 ? 1.15 : 1.0;
         this.applyHeroDamage(e, Math.round(stats.atk * mult), true);
-        e.setVelocityX(this.facing * 170);
-        e.setVelocityY(-120);
+        e.knockbackUntil = now + (step === 2 ? 260 : 180);
+        e.setVelocityX(this.facing * (step === 2 ? 230 : 145));
+        e.setVelocityY(step === 2 ? -170 : -90);
       }
     });
 
@@ -815,30 +871,36 @@ export class SideScrollScene extends Phaser.Scene {
         this.onHitChicken(null, ch);
       }
     });
-
-    this.time.delayedCall(210, () => {
-      this.isAttacking = false;
-    });
   }
 
   // Phóng Chân Thủy Phi Kiếm (K / X)
   tryKiBlast() {
     if (this.isPaused || !this.playerState) return;
     const now = this.time.now;
-    if (now < this.cooldowns.kiBlast || this.mp < 12) return;
-    this.cooldowns.kiBlast = now + 380;
-    this.mp -= 12;
+    if (now < this.cooldowns.kiBlast) return;
+    if (this.mp < 10) {
+      this.spawnFloatingText(this.player.x, this.player.y - 54, 'Hết Linh Lực! Giữ [C] Tụ Khí', '#38bdf8');
+      this.cooldowns.kiBlast = now + 450;
+      return;
+    }
+    this.cooldowns.kiBlast = now + 320;
+    this.mp -= 10;
+    this.attackAnimUntil = now + 200;
 
-    this.player.play(`${this.heroTexKey}_atk`, true);
+    this.player.play(`${this.heroTexKey}_cast`, true);
     soundEngine.playSwordSlash();
     const stats = this.getEffectiveStats();
-    const proj = this.projectiles.create(this.player.x + this.facing * 32, this.player.y - 6, 'chan_thuy_proj').setDepth(24);
-    proj.setFlipX(this.facing < 0);
-    proj.setVelocityX(this.facing * 680);
-    proj.damage = Math.round(stats.atk * 1.15);
-    proj.pierce = stats.swordCount >= 5 ? 2 : 1;
-    proj.hitSet = new Set();
-    this.time.delayedCall(1200, () => { if (proj.active) proj.destroy(); });
+    const shotCount = stats.swordCount >= 6 ? 2 : 1;
+    for (let i = 0; i < shotCount; i++) {
+      const yOff = shotCount === 2 ? (i === 0 ? -14 : 6) : -6;
+      const proj = this.projectiles.create(this.player.x + this.facing * 32, this.player.y + yOff, 'chan_thuy_proj').setDepth(24);
+      proj.setFlipX(this.facing < 0);
+      proj.setVelocityX(this.facing * 740);
+      proj.damage = Math.round(stats.atk * (shotCount === 2 ? 0.85 : 1.2));
+      proj.pierce = stats.swordCount >= 5 ? 2 : 1;
+      proj.hitSet = new Set();
+      this.time.delayedCall(1200, () => { if (proj.active) proj.destroy(); });
+    }
     this.emitHud();
   }
 
@@ -851,14 +913,15 @@ export class SideScrollScene extends Phaser.Scene {
     }
     const now = this.time.now;
     if (now < this.cooldowns.dash) return;
-    this.cooldowns.dash = now + Math.max(850, 2100 - tier * 240);
+    this.cooldowns.dash = now + Math.max(750, 1900 - tier * 220);
     this.invulnUntil = now + 450;
+    this.attackAnimUntil = now + 180;
 
     for (let i = 0; i < 4; i++) {
-      const ghost = this.add.image(this.player.x, this.player.y, this.heroTexKey, 2)
-        .setFlipX(this.facing < 0).setAlpha(0.45 - i * 0.1).setTint(0x38bdf8).setDepth(19);
-      this.tweens.add({ targets: ghost, alpha: 0, duration: 260, onComplete: () => ghost.destroy() });
-      this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * 42, 40, this.worldW - 40);
+      const ghost = this.add.image(this.player.x, this.player.y, this.heroTexKey, 4)
+        .setFlipX(this.facing < 0).setAlpha(0.48 - i * 0.1).setTint(0x38bdf8).setDepth(19);
+      this.tweens.add({ targets: ghost, alpha: 0, duration: 240, onComplete: () => ghost.destroy() });
+      this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * 46, 30, this.worldW - 30);
     }
     soundEngine.playSwordSlash();
   }
@@ -871,27 +934,35 @@ export class SideScrollScene extends Phaser.Scene {
       return;
     }
     const now = this.time.now;
-    if (now < this.cooldowns.skill1 || this.mp < 25) return;
-    this.cooldowns.skill1 = now + 4200;
-    this.mp -= 25;
+    if (now < this.cooldowns.skill1) return;
+    if (this.mp < 20) {
+      this.spawnFloatingText(this.player.x, this.player.y - 54, 'Thiếu Linh Lực (20)!', '#38bdf8');
+      return;
+    }
+    this.cooldowns.skill1 = now + 3800;
+    this.mp -= 20;
+    this.attackAnimUntil = now + 300;
+    this.invulnUntil = Math.max(this.invulnUntil, now + 260);
 
     soundEngine.playSkillBurst();
     const stats = this.getEffectiveStats();
-    const mult = MASTERY_TIERS[tier].mult * 1.4;
-    this.player.play(`${this.heroTexKey}_atk`, true);
+    const mult = MASTERY_TIERS[tier].mult * 1.45;
+    this.player.play(`${this.heroTexKey}_cast`, true);
+    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * 50, 30, this.worldW - 30);
 
     for (let i = -2; i <= 2; i++) {
       const proj = this.projectiles.create(this.player.x + this.facing * 30, this.player.y + i * 16, 'chan_thuy_proj').setDepth(25);
-      proj.setScale(1.4).setTint(0xfde047).setFlipX(this.facing < 0);
+      proj.setScale(1.45).setTint(0xfde047).setFlipX(this.facing < 0);
       proj.damage = Math.round(stats.atk * mult);
-      proj.pierce = 4;
+      proj.pierce = 5;
       proj.hitSet = new Set();
-      proj.setVelocityX(this.facing * 760);
-      proj.setVelocityY(i * 45);
+      proj.setVelocityX(this.facing * 820);
+      proj.setVelocityY(i * 42);
       this.time.delayedCall(900, () => { if (proj.active) proj.destroy(); });
     }
     this.spawnFloatingText(this.player.x, this.player.y - 62, 'Thần Mạch Thập Tam Kiếm!', '#fde047');
     this.cameras.main.shake(120, 0.005);
+    this.emitHud();
   }
 
   trySkill2() {
@@ -902,29 +973,37 @@ export class SideScrollScene extends Phaser.Scene {
       return;
     }
     const now = this.time.now;
-    if (now < this.cooldowns.skill2 || this.mp < 30) return;
-    this.cooldowns.skill2 = now + 5800;
-    this.mp -= 30;
+    if (now < this.cooldowns.skill2) return;
+    if (this.mp < 25) {
+      this.spawnFloatingText(this.player.x, this.player.y - 54, 'Thiếu Linh Lực (25)!', '#38bdf8');
+      return;
+    }
+    this.cooldowns.skill2 = now + 5200;
+    this.mp -= 25;
+    this.attackAnimUntil = now + 280;
+    this.player.play(`${this.heroTexKey}_atk3`, true);
 
     soundEngine.playSkillBurst();
     const stats = this.getEffectiveStats();
-    const radius = 210 + tier * 20;
-    const ring = this.add.circle(this.player.x, this.player.y, 24, 0xf43f5e, 0.35).setDepth(24);
-    ring.setStrokeStyle(3, 0xfb7185, 0.9);
-    this.tweens.add({ targets: ring, radius, alpha: 0, duration: 360, onComplete: () => ring.destroy() });
+    const radius = 230 + tier * 25;
+    const ring = this.add.circle(this.player.x, this.player.y, 26, 0xf43f5e, 0.4).setDepth(24);
+    ring.setStrokeStyle(3.5, 0xfb7185, 0.95);
+    this.tweens.add({ targets: ring, radius, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
 
     let heal = 0;
     this.enemies.getChildren().forEach((e) => {
       if (!e.active) return;
       if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y) <= radius) {
-        const dmg = Math.round(stats.atk * (1.85 + tier * 0.45));
+        const dmg = Math.round(stats.atk * (1.9 + tier * 0.45));
         e.stunnedUntil = now + 1400;
+        e.knockbackUntil = now + 220;
         this.applyHeroDamage(e, dmg, false, true);
-        heal += Math.round(dmg * 0.14);
+        heal += Math.round(dmg * 0.16);
       }
     });
     if (heal > 0) this.hp = Math.min(this.maxHp, this.hp + Math.min(heal, Math.round(this.maxHp * 0.35)));
     this.spawnFloatingText(this.player.x, this.player.y - 62, 'Huyết Thi Trảo • Đoạt Huyết!', '#fb7185');
+    this.emitHud();
   }
 
   trySkill3() {
@@ -935,30 +1014,42 @@ export class SideScrollScene extends Phaser.Scene {
       return;
     }
     const now = this.time.now;
-    if (now < this.cooldowns.skill3 || this.mp < 45) return;
-    this.cooldowns.skill3 = now + 9500;
-    this.mp -= 45;
+    if (now < this.cooldowns.skill3) return;
+    if (this.mp < 40) {
+      this.spawnFloatingText(this.player.x, this.player.y - 54, 'Thiếu Linh Lực (40)!', '#38bdf8');
+      return;
+    }
+    this.cooldowns.skill3 = now + 8500;
+    this.mp -= 40;
+    this.attackAnimUntil = now + 360;
+    this.player.play(`${this.heroTexKey}_cast`, true);
 
     soundEngine.playBreakthrough();
     const stats = this.getEffectiveStats();
-    const dmg = Math.round(stats.atk * (2.6 + tier * 0.7));
+    const dmg = Math.round(stats.atk * (2.65 + tier * 0.7));
     this.spawnFloatingText(this.player.x, this.player.y - 70, 'CỬU KIẾM TRẢM THIÊN TRẬN!', '#22d3ee');
     this.cameras.main.shake(240, 0.01);
 
+    // Sky Formation Halo overhead
+    const halo = this.add.ellipse(this.player.x, 95, 580, 42, 0x22d3ee, 0.25).setDepth(25);
+    halo.setStrokeStyle(2.5, 0xfde047, 0.9);
+    this.tweens.add({ targets: halo, alpha: 0, scaleX: 1.25, duration: 850, onComplete: () => halo.destroy() });
+
     // 9 Giant Heaven Swords rain down across the screen!
     for (let i = 0; i < 9; i++) {
-      this.time.delayedCall(i * 65, () => {
+      this.time.delayedCall(i * 55, () => {
         if (!this.scene || !this.scene.isActive()) return;
-        const sx = this.player.x + (i - 4) * 95;
-        const proj = this.projectiles.create(sx, 70, 'chan_thuy_proj').setDepth(26);
-        proj.setScale(1.8).setTint(0x22d3ee).setRotation(Math.PI / 2);
+        const sx = this.player.x + (i - 4) * 90;
+        const proj = this.projectiles.create(sx, 85, 'chan_thuy_proj').setDepth(26);
+        proj.setScale(1.85).setTint(0x22d3ee).setRotation(Math.PI / 2);
         proj.damage = dmg;
-        proj.pierce = 4;
+        proj.pierce = 5;
         proj.hitSet = new Set();
-        proj.setVelocityY(860);
+        proj.setVelocityY(900);
         this.time.delayedCall(900, () => { if (proj.active) proj.destroy(); });
       });
     }
+    this.emitHud();
   }
 
   tryEyeOfInsight() {
