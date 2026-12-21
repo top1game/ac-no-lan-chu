@@ -31,6 +31,9 @@ async function bootstrap() {
     onNpcTalk: (npcId, line) => {
       ui.playDialogue([{ speaker: npcId, text: line }]);
     },
+    onUsePortal: (targetActId) => {
+      ui.enterActById(targetActId);
+    },
     onWaveUpdate: (label, cur, total) => {
       const el = document.getElementById('hud-wave');
       if (el) el.textContent = `${label} (${cur}/${total})`;

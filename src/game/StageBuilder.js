@@ -160,13 +160,6 @@ export function buildXianxiaStage(scene, act) {
     fgGfx.lineBetween(gx, groundY + 4, gx, H);
     fgGfx.lineBetween(0, groundY + 34, W, groundY + 34);
   }
-
-  // Exit Portal Gate at the far right of the arena (Visual Story Gate)
-  const gateX = W - 85;
-  fgGfx.lineStyle(3, colAccent, 0.8);
-  fgGfx.strokeEllipse(gateX, groundY - 62, 54, 110);
-  fgGfx.fillStyle(colAccent, 0.16);
-  fgGfx.fillEllipse(gateX, groundY - 62, 46, 98);
   scene.bgLayer.add(fgGfx);
 
   // Main Ground Collider

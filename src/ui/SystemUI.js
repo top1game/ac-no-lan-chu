@@ -70,7 +70,10 @@ export class SystemUI {
       }
     });
 
-    // Launch current act (only show Act 1 intro if starter hasn't been opened and no kills/progress yet)
+    // If all story acts cleared and left on act_7, wake up safely in Thẩm Phủ Sanctuary
+    if (this.state.clearedActs.includes('act_7') && this.state.currentActId === 'act_7') {
+      this.state.currentActId = 'act_1';
+    }
     const act = STORY_ACTS.find((a) => a.id === this.state.currentActId) || STORY_ACTS[0];
     const showIntro = !this.state.starterOpened && (this.state.totalKills || 0) === 0;
     this.launchAct(act, showIntro);
@@ -185,6 +188,7 @@ export class SystemUI {
     bindTapBtn('tc-jump', () => this.scene?.tryJump());
     bindTapBtn('tc-dash', () => this.scene?.tryDash());
     bindTapBtn('tc-talk', () => this.scene?.tryTalkNpc());
+    bindTapBtn('tc-portal', () => this.scene?.tryUsePortal());
 
     const clearAllTouch = () => {
       document.querySelectorAll('.tc-btn.pressed').forEach((b) => b.classList.remove('pressed'));
@@ -262,14 +266,14 @@ export class SystemUI {
   }
 
   // ===== STORY & CUTSCENES =====
-  launchAct(act, showIntro = true) {
+  launchAct(act, showIntro = true, opts = {}) {
     this.state.currentActId = act.id;
     document.getElementById('hud-act-title').textContent = `${act.title} (${act.chapterRange})`;
     document.getElementById('hud-location').textContent = act.location;
 
     if (this.scene) {
       this.scene.syncPlayerState(this.state, true);
-      this.scene.startAct(act);
+      this.scene.startAct(act, opts);
     }
 
     if (showIntro && act.introDialogue && act.introDialogue.length > 0) {
@@ -280,6 +284,14 @@ export class SystemUI {
       });
     }
     this.renderAll();
+  }
+
+  enterActById(actId) {
+    const act = STORY_ACTS.find((a) => a.id === actId);
+    if (!act) return;
+    const isCleared = this.state.clearedActs.includes(act.id);
+    const shouldIntro = !isCleared && !act.isEndless;
+    this.launchAct(act, shouldIntro, { forceCombat: false });
   }
 
   playDialogue(lines, onDone = null) {
@@ -343,7 +355,9 @@ export class SystemUI {
         soundEngine.playSystemPing();
         this.showSystemToast(ch.log, 'gold');
         await this.logChronicle(ch.log, 'story');
-        this.advanceToNextAct(this.state.currentActId);
+        this.scene?.setPaused(false);
+        this.updatePauseBtn();
+        this.showSystemToast('Cửa Chuyển Cảnh phía phải đã mở! Chạy qua cửa [F] hoặc vào tab Cốt Truyện để đi tiếp.', 'cyan');
       });
       list.appendChild(btn);
     });
@@ -385,7 +399,7 @@ export class SystemUI {
       if (act.choiceEvent) {
         this.showChoiceModal(act.choiceEvent);
       } else {
-        this.advanceToNextAct(act.id);
+        this.showSystemToast('✓ Đã thông quan! Hãy đi vào Cửa Phải [F] để sang hồi tiếp theo hoặc Cửa Trái về Thẩm Phủ!', 'gold');
       }
     });
   }
@@ -724,7 +738,14 @@ export class SystemUI {
     this.renderHotbarCooldowns(hud);
     const talkBtn = document.getElementById('tc-talk');
     if (talkBtn) {
-      talkBtn.classList.toggle('hidden', !hud.hasNearbyNpc);
+      talkBtn.classList.toggle('hidden', !hud.hasNearbyNpc || hud.hasUnlockedPortal);
+    }
+    const portalBtn = document.getElementById('tc-portal');
+    if (portalBtn) {
+      portalBtn.classList.toggle('hidden', !hud.hasUnlockedPortal);
+      if (hud.hasUnlockedPortal) {
+        portalBtn.textContent = `🚪 ${hud.nearbyPortalLabel || 'Vào Cửa'}`;
+      }
     }
   }
 
@@ -995,18 +1016,31 @@ export class SystemUI {
           <h4>${act.title}</h4>
           <div class="muted-sm">📍 ${act.location} • Khuyên dùng: <b>${act.recommendedRealm}</b></div>
           <p class="act-desc">${act.summary}</p>
-          <button class="${isCurrent ? 'btn-gold' : 'btn-cyan'}" data-play-act="${act.id}">
-            ${isCurrent ? '⚔ Đang Chiến Đấu (Chơi Lại)' : '▶ Tiến Vào Hồi Này'}
-          </button>
+          <div class="act-btn-row">
+            ${
+              isCleared && !act.isEndless
+                ? `<button class="btn-cyan" data-visit-act="${act.id}">📍 Khu An Toàn</button>
+                   <button class="btn-gold" data-fight-act="${act.id}">⚔ Tái Chiến</button>`
+                : `<button class="${isCurrent ? 'btn-gold' : 'btn-cyan'}" data-fight-act="${act.id}">
+                     ${act.isEndless ? '🌀 Vào Vô Tận Bí Cảnh' : (isCurrent ? '⚔ Đang Chiến Đấu (Đánh Lại)' : '▶ Tiến Vào Chiến Đấu')}
+                   </button>`
+            }
+          </div>
         </div>
       `;
     }).join('');
 
     body.innerHTML = `<div class="acts-list">${actsHtml}</div>`;
-    body.querySelectorAll('[data-play-act]').forEach((b) => {
+    body.querySelectorAll('[data-visit-act]').forEach((b) => {
       b.addEventListener('click', () => {
-        const act = STORY_ACTS.find((a) => a.id === b.dataset.playAct);
-        if (act) this.launchAct(act, true);
+        const act = STORY_ACTS.find((a) => a.id === b.dataset.visitAct);
+        if (act) this.launchAct(act, false, { forceCombat: false });
+      });
+    });
+    body.querySelectorAll('[data-fight-act]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const act = STORY_ACTS.find((a) => a.id === b.dataset.fightAct);
+        if (act) this.launchAct(act, !this.state.clearedActs.includes(act.id), { forceCombat: true });
       });
     });
   }

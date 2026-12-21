@@ -717,6 +717,8 @@ button, a, .hotbar-slot, .sys-tab-btn {
 .cleared-pill { font-size: 10px; font-weight: 700; color: var(--emerald); }
 .act-card h4 { font-size: 13.5px; color: #f8fafc; }
 .act-desc { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+.act-btn-row { display: flex; gap: 8px; margin-top: 2px; }
+.act-btn-row button { flex: 1; }
 
 /* CODEX & LOGS */
 .codex-card {
@@ -881,6 +883,7 @@ button, a, .hotbar-slot, .sys-tab-btn {
 .tc-ki { border-color: var(--cyan); color: #bae6fd; }
 .tc-charge { border-color: #38bdf8; background: rgba(2, 132, 199, 0.32); color: #e0f2fe; }
 .tc-talk { border-color: var(--emerald); background: rgba(16, 185, 129, 0.35); color: #d1fae5; }
+.tc-portal { width: auto; min-width: 72px; padding: 0 10px; border-radius: 99px; border-color: var(--gold); background: rgba(245, 158, 11, 0.42); color: #fef3c7; font-size: 11px; }
 
 @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   .hide-mobile { display: none !important; }

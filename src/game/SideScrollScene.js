@@ -93,6 +93,9 @@ export class SideScrollScene extends Phaser.Scene {
     this.orbitAngle = 0;
     this.heroTexKey = 'hero_realm_0';
     this.nearbyNpc = null;
+    this.portals = [];
+    this.nearbyPortal = null;
+    this.isSafeZone = false;
     this.touchInput = { left: false, right: false, charge: false, meleeHold: false, kiHold: false };
   }
 
@@ -452,11 +455,10 @@ export class SideScrollScene extends Phaser.Scene {
     }
   }
 
-  startAct(act) {
+  startAct(act, opts = {}) {
     this.currentAct = act;
     this.waveIndex = 0;
     this.endlessWave = 0;
-    this.stageActive = true;
     this.isPaused = false;
     this.attackAnimUntil = 0;
     this.nextMeleeAt = 0;
@@ -464,14 +466,26 @@ export class SideScrollScene extends Phaser.Scene {
     this.resetTouchInputs();
     this.clearStageObjects();
     this.buildStageEnvironment(act);
-    this.player.setPosition(220, this.groundY - 60);
+    this.player.setPosition(260, this.groundY - 60);
     this.player.setVelocity(0, 0);
     this.syncPlayerState(this.playerState, true);
+
+    const alreadyCleared = Boolean(this.playerState?.clearedActs?.includes(act.id));
+    this.isSafeZone = Boolean(alreadyCleared && !opts.forceCombat && !act.isEndless);
+    this.stageActive = !this.isSafeZone;
 
     this.spawnStageNpcs(act);
     if (act.id === 'act_1') this.spawnChickens(3);
     this.spawnTreasureChests(act.isEndless ? 4 : 3);
-    this.spawnCurrentWave();
+    this.spawnStagePortals(act);
+
+    if (this.isSafeZone) {
+      this.bridge?.onWaveUpdate?.('✓ Khu An Toàn (Đã Thông Quan) — Vào Cửa Phải đi tiếp hoặc bấm Tái Chiến', 'An Toàn', '✓');
+      this.spawnFloatingText(this.player.x, this.player.y - 70, 'Khu An Toàn • Không có địch tập kích', '#34d399');
+    } else {
+      this.spawnCurrentWave();
+    }
+    this.emitHud();
   }
 
   clearStageObjects() {
@@ -483,11 +497,79 @@ export class SideScrollScene extends Phaser.Scene {
     this.enemies.clear(true, true);
     this.npcs.getChildren().forEach((n) => n.nameTxt?.destroy());
     this.npcs.clear(true, true);
+    this.portals.forEach((p) => {
+      p.outer?.destroy();
+      p.inner?.destroy();
+      p.ring?.destroy();
+      p.label?.destroy();
+    });
+    this.portals = [];
+    this.nearbyPortal = null;
     this.chickens.clear(true, true);
     this.projectiles.clear(true, true);
     this.enemyProjectiles.clear(true, true);
     this.pickups.clear(true, true);
     this.chests.clear(true, true);
+  }
+
+  spawnStagePortals(act) {
+    const idx = STORY_ACTS.findIndex((a) => a.id === act.id);
+    const nextAct = act.isEndless ? STORY_ACTS[0] : (STORY_ACTS[idx + 1] || STORY_ACTS[0]);
+
+    // Left Portal: Return to Thẩm Phủ (Safe Zone) or enter Vô Tận Bí Cảnh if already at Thẩm Phủ
+    const leftTarget = act.id === 'act_1' ? STORY_ACTS.find((a) => a.id === 'endless') : STORY_ACTS[0];
+    const leftTitle = act.id === 'act_1' ? '◀ Vô Tận Bí Cảnh' : '◀ Về Thẩm Phủ\n(Khu An Toàn)';
+    this.createPortalGate(85, leftTarget.id, leftTitle, true, 0x38bdf8);
+
+    // Right Portal: Advance to Next Story Act (unlocked when cleared or Endless)
+    const rightUnlocked = this.isSafeZone || act.isEndless;
+    const rightShort = act.isEndless ? 'Về Thẩm Phủ' : `Hồi ${nextAct.number}`;
+    const rightTitle = rightUnlocked
+      ? `▶ Sang ${rightShort}\n(${nextAct.title.split(':')[0]})`
+      : `🔒 Khóa Phong Ấn\n(Diệt hết địch để mở)`;
+    this.createPortalGate(this.worldW - 85, nextAct.id, rightTitle, rightUnlocked, rightUnlocked ? 0x34d399 : 0xf43f5e, true, rightShort);
+  }
+
+  createPortalGate(x, targetActId, labelText, unlocked, colorHex, isRightExit = false, shortLabel = '') {
+    const y = this.groundY - 62;
+    const outer = this.add.ellipse(x, y, 62, 118, colorHex, unlocked ? 0.16 : 0.08).setDepth(7);
+    outer.setStrokeStyle(3, colorHex, unlocked ? 0.9 : 0.45);
+    const inner = this.add.ellipse(x, y, 40, 86, colorHex, unlocked ? 0.25 : 0.06).setDepth(8).setBlendMode(Phaser.BlendModes.ADD);
+    const ring = this.add.image(x, y, 'aura_halo').setDepth(8).setScale(0.65).setTint(colorHex).setAlpha(unlocked ? 0.65 : 0.15);
+    const label = this.add.text(x, y - 78, labelText, {
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '11px',
+      fontStyle: 'bold',
+      color: unlocked ? '#fde047' : '#fda4af',
+      backgroundColor: 'rgba(9, 14, 26, 0.85)',
+      padding: { x: 7, y: 4 },
+      align: 'center'
+    }).setOrigin(0.5).setDepth(25);
+
+    this.portals.push({
+      x,
+      y,
+      targetActId,
+      unlocked,
+      isRightExit,
+      shortLabel: shortLabel || (targetActId === 'act_1' ? 'Thẩm Phủ' : 'Vô Tận'),
+      outer,
+      inner,
+      ring,
+      label
+    });
+  }
+
+  unlockRightPortal() {
+    const p = this.portals.find((x) => x.isRightExit);
+    if (!p) return;
+    p.unlocked = true;
+    const col = 0x34d399;
+    p.outer.setFillStyle(col, 0.22).setStrokeStyle(3, col, 0.95);
+    p.inner.setFillStyle(col, 0.35);
+    p.ring.setTint(col).setAlpha(0.85);
+    p.label.setText(`▶ Cửa Đã Mở!\nSang ${p.shortLabel}`).setColor('#fde047');
+    this.emitHud();
   }
 
   spawnStageNpcs(act) {
@@ -592,7 +674,9 @@ export class SideScrollScene extends Phaser.Scene {
     const waves = this.currentAct.waves;
     if (this.waveIndex >= waves.length) {
       this.stageActive = false;
+      this.unlockRightPortal();
       soundEngine.playBreakthrough();
+      this.bridge?.onWaveUpdate?.('✓ Đã Dọn Sạch! Đi qua Cửa Phải ▶ để sang hồi tiếp theo', waves.length, waves.length);
       this.bridge?.onActCleared?.(this.currentAct);
       return;
     }
@@ -817,7 +901,15 @@ export class SideScrollScene extends Phaser.Scene {
       this.orbitSwords[i].setRotation(this.facing > 0 ? 0.35 + spread * 0.5 : -0.35 - spread * 0.5);
     }
 
-    // Check nearby NPC
+    // Check nearby Portal Gate & NPC
+    this.nearbyPortal = null;
+    this.portals.forEach((p) => {
+      if (p.unlocked && p.ring) p.ring.rotation += delta * 0.0022;
+      if (Phaser.Math.Distance.Between(this.player.x, this.player.y, p.x, p.y) < 95) {
+        this.nearbyPortal = p;
+      }
+    });
+
     this.nearbyNpc = null;
     this.npcs.getChildren().forEach((n) => {
       if (!n.active) return;
@@ -826,8 +918,12 @@ export class SideScrollScene extends Phaser.Scene {
         this.nearbyNpc = n;
       }
     });
-    if (this.nearbyNpc) {
-      this.npcPrompt.setPosition(this.nearbyNpc.x, this.nearbyNpc.y - 68).setVisible(true);
+
+    if (this.nearbyPortal) {
+      const msg = this.nearbyPortal.unlocked ? `[F] Vào Cửa → ${this.nearbyPortal.shortLabel}` : '🔒 Diệt hết địch để mở cửa!';
+      this.npcPrompt.setText(msg).setPosition(this.nearbyPortal.x, this.nearbyPortal.y - 115).setVisible(true);
+    } else if (this.nearbyNpc) {
+      this.npcPrompt.setText('[F] Nói chuyện').setPosition(this.nearbyNpc.x, this.nearbyNpc.y - 68).setVisible(true);
     } else {
       this.npcPrompt.setVisible(false);
     }
@@ -1310,10 +1406,25 @@ export class SideScrollScene extends Phaser.Scene {
   }
 
   tryTalkNpc() {
-    if (!this.nearbyNpc || this.isPaused) return;
+    if (this.isPaused) return;
+    if (this.nearbyPortal) {
+      this.tryUsePortal();
+      return;
+    }
+    if (!this.nearbyNpc) return;
     const npc = this.nearbyNpc;
     soundEngine.playSystemPing();
     this.bridge?.onNpcTalk?.(npc.npcId, npc.npcMeta.line);
+  }
+
+  tryUsePortal() {
+    if (this.isPaused || !this.nearbyPortal) return;
+    if (!this.nearbyPortal.unlocked) {
+      this.spawnFloatingText(this.player.x, this.player.y - 60, 'Hãy hạ gục toàn bộ địch trước khi qua cửa!', '#fb7185');
+      return;
+    }
+    soundEngine.playTreasurePing();
+    this.bridge?.onUsePortal?.(this.nearbyPortal.targetActId);
   }
 
   onProjHitEnemy(proj, enemy) {
@@ -1507,6 +1618,9 @@ export class SideScrollScene extends Phaser.Scene {
       mp: Math.round(this.mp),
       maxMp: this.maxMp,
       hasNearbyNpc: !!this.nearbyNpc,
+      hasUnlockedPortal: Boolean(this.nearbyPortal && this.nearbyPortal.unlocked),
+      nearbyPortalLabel: this.nearbyPortal?.shortLabel || '',
+      isSafeZone: this.isSafeZone,
       cooldowns: {
         dash: Math.max(0, this.cooldowns.dash - now),
         kiBlast: Math.max(0, this.cooldowns.kiBlast - now),
