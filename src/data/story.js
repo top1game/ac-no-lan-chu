@@ -130,6 +130,36 @@ export const CHARACTER_PROFILES = {
     affinity: '-60 (Kỳ Phùng Địch Thủ)',
     role: 'Chí Cường Giả Bí Cảnh Cuối Cùng',
     bio: 'Kiếm tu mang Cực Phẩm Bảo Binh từ đại thế giới phong tỏa. Trận quyết chiến định đoạt đỉnh cao Thông Thiên & Bán Thần Cảnh!'
+  },
+  tieu_diep: {
+    id: 'tieu_diep',
+    name: 'Tiểu Điệp',
+    age: '16 tuổi',
+    realm: 'Phàm Nhân',
+    bone: 'Thường',
+    affinity: '+85 (Cảm Kích)',
+    role: 'Nha Hoàn Hầu Hạ Đại Phu Nhân Thẩm Lâm Thị',
+    bio: 'Bị Trương Viễn truy đuổi trong hậu viện và được Thẩm Dục ra tay giải cứu kịp thời.'
+  },
+  thoi_moc_son: {
+    id: 'thoi_moc_son',
+    name: 'Quản Sự Thôi Mộc Sơn',
+    age: '42 tuổi',
+    realm: 'Phàm Nhân',
+    bone: 'Thường',
+    affinity: '+70 (Kính Sợ)',
+    role: 'Quản Sự Phòng Bếp Thẩm Phủ',
+    bio: 'Người trông coi khu nuôi gia súc phòng bếp. Từng run rẩy đưa dao cho Thẩm Dục chặt gà dê thử điểm hệ thống.'
+  },
+  phong_uyen_nhi: {
+    id: 'phong_uyen_nhi',
+    name: 'Phong Uyển Nhi',
+    age: '20 tuổi',
+    realm: 'Khí Hải Cảnh',
+    bone: 'Thượng Phẩm',
+    affinity: '+75 (Mời Chào)',
+    role: 'Tiểu Thư Phong Gia • Vân Thủy Phủ',
+    bio: 'Từng tốn trọng kim mua Địa Nguyên Đan tặng Thẩm Dục để chiêu mộ, không ngờ Thẩm Dục đã sớm đột phá Nguyên Đan Cảnh!'
   }
 };
 
@@ -273,7 +303,15 @@ export const STORY_ACTS = [
         text: 'Thẩm công tử tuổi trẻ tài cao, ta thay mặt Trấn Yêu Ti chính thức mời ngươi gia nhập Trấn Yêu Vệ!'
       }
     ],
-    rewards: { kp: 650, items: [{ id: 'sach_than_mach', qty: 1 }, { id: 'sach_doan_than', qty: 1 }, { id: 'dia_nguyen_dan', qty: 2 }], unlockCodex: ['chung_nguyen_tinh', 'ngu_tuyet_oanh'] }
+    rewards: { kp: 650, items: [{ id: 'sach_than_mach', qty: 1 }, { id: 'sach_doan_than', qty: 1 }, { id: 'dia_nguyen_dan', qty: 2 }], unlockCodex: ['chung_nguyen_tinh', 'ngu_tuyet_oanh'] },
+    choiceEvent: {
+      title: 'Lời Mời Từ Trấn Yêu Vệ Ngu Tuyết Oánh (Chương 18)',
+      desc: 'Ngu Tuyết Oánh mời bạn gia nhập Trấn Yêu Ti. Trong nguyên tác, Thẩm Dục chọn ở lại Vân Mộc Huyện làm "Lão Lục" để âm thầm cày Điểm Giết Chóc trước khi ra ngoài.',
+      choices: [
+        { label: 'Ở lại Vân Mộc Huyện làm Lão Lục, nhận Tín Vật Đính Hôn Chung Gia (+«Ẩn Khí Quyết»)', kp: 200, item: 'sach_an_khi', log: 'Bạn giữ thân phận tự do ở Thẩm gia, lĩnh ngộ «Ẩn Khí Quyết» chuẩn bị làm Lão Lục!' },
+        { label: 'Nhận danh hiệu Trấn Yêu Vệ Dự Bị (+450 Điểm Giết Chóc & Hồi Huyết Đan)', kp: 450, item: 'hoi_huyet_dan', log: 'Ngu Tuyết Oánh ban thưởng tài nguyên Trấn Yêu Ti (+450 Điểm Giết Chóc)!' }
+      ]
+    }
   },
   {
     id: 'act_3',
@@ -373,11 +411,15 @@ export const STORY_ACTS = [
     ],
     outroDialogue: [
       {
+        speaker: 'phong_uyen_nhi',
+        text: 'Thẩm công tử! Tiểu nữ mang hai viên Địa Nguyên Đan tới mời công tử đầu quân Phong gia... Hả?! Khí tức này... Ngài đã đột phá Nguyên Đan Cảnh rồi sao?!'
+      },
+      {
         speaker: 'tham_duc',
-        text: 'Đồ quang Huyết Hải Đường, thu hơn 21.930 Điểm Giết Chóc! Đột phá Nguyên Đan Cảnh! Hưởng nhận «Huyết Thi Trảo» và Huyền Thiên Bảo Kiếm!'
+        text: 'Đa tạ Phong tiểu thư đề điểm! Đồ quang Huyết Hải Đường xong, tu vi của ta vừa khéo bước vào Nguyên Đan Cảnh!'
       }
     ],
-    rewards: { kp: 4500, weaponUnlock: 'huyen_thien_bao_kiem', items: [{ id: 'sach_huyet_thi', qty: 1 }, { id: 'vien_man_vo_ky_the', qty: 1 }] }
+    rewards: { kp: 4500, weaponUnlock: 'huyen_thien_bao_kiem', items: [{ id: 'sach_huyet_thi', qty: 1 }, { id: 'dia_nguyen_dan', qty: 2 }, { id: 'vien_man_vo_ky_the', qty: 1 }], unlockCodex: ['doan_moc_thong', 'phong_uyen_nhi'] }
   },
   {
     id: 'act_5',

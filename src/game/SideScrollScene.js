@@ -12,6 +12,7 @@ import {
   generateWorldEffectsTextures,
   getHeroRealmStyle
 } from './SpriteFactory.js';
+import { buildXianxiaStage } from './StageBuilder.js';
 
 const ENEMY_VISUALS = {
   gia_dinh: { robe: '#57534e', trim: '#a8a29e', hair: '#1c1917', sword: '#94a3b8' },
@@ -36,9 +37,12 @@ const ENEMY_VISUALS = {
 
 const NPC_VISUALS = {
   tham_lam_thi: { name: 'Thẩm Lâm Thị', robe: '#6d28d9', trim: '#ddd6fe', hair: '#0f172a', line: 'Dục Nhi, cẩn thận thân thể! Đừng để ác nô ức hiếp.' },
+  tieu_diep: { name: 'Tiểu Điệp', robe: '#14b8a6', trim: '#99f6e4', hair: '#1e1b2e', line: 'Nhị thiếu gia cứu mạng! Trương Viễn đang đuổi bắt nô tỳ trong hậu viện!' },
+  thoi_moc_son: { name: 'Quản Sự Thôi Mộc Sơn', robe: '#78716c', trim: '#fbbf24', hair: '#44403c', line: 'Nhị thiếu gia, đây là đàn gà vịt phòng bếp... Ngài thật sự muốn thử chặt lấy 0.1 điểm sao?!' },
   xuan_nha_dong_nhi: { name: 'Xuân Nha & Đông Nhi', robe: '#10b981', trim: '#a7f3d0', hair: '#1e1b2e', line: 'Nhị thiếu gia cố lên! Chúng nô tỳ luôn ở phía sau ủng hộ ngài!' },
-  chung_nguyen_tinh: { name: 'Chung Nguyên Tình', robe: '#9333ea', trim: '#f472b6', hair: '#0f172a', line: 'Thẩm nhị ca, nhớ giao dịch một năm của chúng ta nhé.' },
-  ngu_tuyet_oanh: { name: 'Ngu Tuyết Oánh', robe: '#b45309', trim: '#fbbf24', hair: '#0f172a', sword: '#fbbf24', line: 'Trấn Yêu Ti luôn rộng cửa chờ thiên tài như Thẩm công tử!' },
+  chung_nguyen_tinh: { name: 'Chung Nguyên Tình', robe: '#9333ea', trim: '#f472b6', hair: '#0f172a', line: 'Thẩm nhị ca, bảo vệ Chung gia một năm, «Thần Mạch 13 Kiếm» này thuộc về huynh.' },
+  ngu_tuyet_oanh: { name: 'Ngu Tuyết Oánh', robe: '#b45309', trim: '#fbbf24', hair: '#0f172a', sword: '#fbbf24', line: 'Thi biến Tiêu Huyền Không ở Tây Sơn rất nguy hiểm! Trấn Yêu Ti luôn chào đón ngươi!' },
+  phong_uyen_nhi: { name: 'Phong Uyển Nhi', robe: '#db2777', trim: '#fbcfe8', hair: '#0f172a', line: 'Thẩm công tử, đây là Địa Nguyên Đan... Hả? Khí tức Nguyên Đan Cảnh?!' },
   tham_huy: { name: 'Đại Ca Thẩm Huy', robe: '#d97706', trim: '#fde047', hair: '#0f172a', sword: '#fde047', cape: true, line: 'Tiểu Dục! Huynh đệ ta cùng quét sạch Trấn Yêu Quan!' }
 };
 
@@ -152,6 +156,11 @@ export class SideScrollScene extends Phaser.Scene {
     // Hero Sprite
     this.heroTexKey = generateHeroSheet(this, 0);
     ensureAllCharacterAnims(this, this.heroTexKey);
+
+    // Nguyên Thần / Pháp Tướng Giant Spirit Avatar behind Hero (unlocks at Nguyên Thần Cảnh+)
+    this.spiritAvatar = this.add.sprite(240, 460, this.heroTexKey, 0)
+      .setDepth(17).setScale(1.75).setAlpha(0).setBlendMode(Phaser.BlendModes.ADD);
+
     this.player = this.physics.add.sprite(240, 480, this.heroTexKey, 0).setDepth(22);
     this.player.setCollideWorldBounds(true);
     this.player.body.setSize(34, 68);
@@ -270,70 +279,7 @@ export class SideScrollScene extends Phaser.Scene {
   }
 
   buildStageEnvironment(act) {
-    this.bgLayer.removeAll(true);
-    this.platforms.clear(true, true);
-
-    const theme = act.theme;
-    const sky = this.add.graphics();
-    // Sky Gradient
-    sky.fillGradientStyle(
-      Phaser.Display.Color.HexStringToColor(theme.floorA).color,
-      Phaser.Display.Color.HexStringToColor(theme.floorA).color,
-      Phaser.Display.Color.HexStringToColor(theme.floorB).color,
-      Phaser.Display.Color.HexStringToColor(theme.border).color,
-      1
-    );
-    sky.fillRect(0, 0, this.worldW, this.worldH);
-
-    // Moon / Sun celestial body
-    const accentCol = Phaser.Display.Color.HexStringToColor(theme.accent).color;
-    sky.fillStyle(accentCol, 0.2);
-    sky.fillCircle(1750, 140, 82);
-    sky.fillStyle(0xfef3c7, 0.85);
-    sky.fillCircle(1750, 140, 52);
-
-    // Distant Xianxia Mountains
-    sky.fillStyle(0x0b1222, 0.72);
-    for (let mx = -80; mx < this.worldW + 200; mx += 340) {
-      sky.fillTriangle(mx, this.groundY, mx + 180, 250 + (mx % 90), mx + 380, this.groundY);
-    }
-
-    // Ancient Chinese Pavilions / Thẩm Phủ Roofs silhouette
-    for (let px = 140; px < this.worldW - 200; px += 520) {
-      sky.fillStyle(0x182238, 0.9);
-      sky.fillRect(px + 20, this.groundY - 140, 170, 140);
-      // Curved pagoda roof
-      sky.fillStyle(0x0f172a, 1);
-      sky.fillTriangle(px - 10, this.groundY - 135, px + 105, this.groundY - 195, px + 220, this.groundY - 135);
-      sky.lineStyle(2, accentCol, 0.45);
-      sky.strokeTriangle(px - 10, this.groundY - 135, px + 105, this.groundY - 195, px + 220, this.groundY - 135);
-      // Red lanterns
-      sky.fillStyle(0xef4444, 0.9);
-      sky.fillCircle(px + 15, this.groundY - 122, 7);
-      sky.fillCircle(px + 195, this.groundY - 122, 7);
-    }
-
-    this.bgLayer.add(sky);
-
-    // Main Ground Platform
-    this.addPlatform(this.worldW / 2, this.groundY + 40, this.worldW, 80, theme.border, accentCol);
-
-    // Elevated Xianxia Stone/Roof Platforms (Jump up like Ngọc Rồng / Ninja School!)
-    const ledges = [
-      { x: 420, y: 470, w: 220 },
-      { x: 780, y: 380, w: 240 },
-      { x: 1180, y: 465, w: 260 },
-      { x: 1560, y: 365, w: 240 },
-      { x: 1920, y: 465, w: 230 }
-    ];
-    ledges.forEach((l) => this.addPlatform(l.x, l.y, l.w, 22, '#1e293b', accentCol));
-  }
-
-  addPlatform(x, y, w, h, fillHex, strokeCol) {
-    const rect = this.add.rectangle(x, y, w, h, typeof fillHex === 'string' ? Phaser.Display.Color.HexStringToColor(fillHex).color : fillHex, 1).setDepth(5);
-    rect.setStrokeStyle(2, strokeCol, 0.65);
-    this.physics.add.existing(rect, true);
-    this.platforms.add(rect);
+    buildXianxiaStage(this, act);
   }
 
   syncPlayerState(state, resetHp = false) {
@@ -363,6 +309,9 @@ export class SideScrollScene extends Phaser.Scene {
       ensureAllCharacterAnims(this, this.heroTexKey);
       this.player.setTexture(this.heroTexKey, 0);
       this.player.play(`${this.heroTexKey}_idle`);
+      if (this.spiritAvatar) {
+        this.spiritAvatar.setTexture(this.heroTexKey, 0);
+      }
     }
 
     // Play dramatic Breakthrough Aura Pillar when Tu Vi increases!
@@ -391,12 +340,16 @@ export class SideScrollScene extends Phaser.Scene {
         this.auraHalo.setAlpha(0);
       }
       this.kimDanOrb.setVisible(r >= 4).setTint(col);
+      if (this.spiritAvatar) {
+        this.spiritAvatar.setTint(col).setAlpha(r >= 5 ? Math.min(0.42, 0.22 + (r - 5) * 0.05) : 0);
+      }
     } else {
       this.auraFlameBack.setAlpha(0);
       this.auraFlameFront.setAlpha(0);
       this.auraGround.setAlpha(0);
       this.auraHalo.setAlpha(0);
       this.kimDanOrb.setVisible(false);
+      if (this.spiritAvatar) this.spiritAvatar.setAlpha(0);
     }
   }
 
@@ -541,10 +494,14 @@ export class SideScrollScene extends Phaser.Scene {
     const placements = [];
     if (act.id === 'act_1') {
       placements.push({ id: 'tham_lam_thi', x: 140, y: this.groundY - 60 });
-      placements.push({ id: 'xuan_nha_dong_nhi', x: 420, y: 400 });
+      placements.push({ id: 'tieu_diep', x: 420, y: 400 });
+      placements.push({ id: 'thoi_moc_son', x: 640, y: this.groundY - 60 });
+      placements.push({ id: 'xuan_nha_dong_nhi', x: 780, y: 310 });
     } else if (act.id === 'act_2') {
       placements.push({ id: 'chung_nguyen_tinh', x: 160, y: this.groundY - 60 });
       placements.push({ id: 'ngu_tuyet_oanh', x: 780, y: 310 });
+    } else if (act.id === 'act_4') {
+      placements.push({ id: 'phong_uyen_nhi', x: 160, y: this.groundY - 60 });
     } else if (act.id === 'act_6') {
       placements.push({ id: 'tham_huy', x: 180, y: this.groundY - 60 });
     } else {
@@ -795,7 +752,26 @@ export class SideScrollScene extends Phaser.Scene {
           ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
           this.tweens.add({ targets: sp, y: sp.y - 68, alpha: 0, duration: 420, onComplete: () => sp.destroy() });
         }
+        // Crackling Heavenly Lightning at Thông Thiên / Bán Thần (majorR >= 7)
+        if (majorR >= 7 && Math.random() < 0.08) {
+          const bolt = this.add.image(
+            this.player.x + Phaser.Math.Between(-36, 36),
+            this.player.y + Phaser.Math.Between(-28, 12),
+            'lightning_arc'
+          ).setDepth(25).setBlendMode(Phaser.BlendModes.ADD)
+            .setTint(majorR >= 8 ? 0xfde047 : 0x67e8f9)
+            .setScale(0.65).setRotation(Phaser.Math.FloatBetween(-0.5, 0.5));
+          this.tweens.add({ targets: bolt, alpha: 0, duration: 150, onComplete: () => bolt.destroy() });
+        }
       }
+    }
+
+    // Mirror Nguyên Thần / Pháp Tướng Giant Spirit Avatar behind Thẩm Dục
+    if (this.spiritAvatar && majorR >= 5) {
+      this.spiritAvatar.setPosition(this.player.x - this.facing * 12, this.player.y - 26);
+      this.spiritAvatar.setFlipX(this.facing < 0);
+      this.spiritAvatar.setFrame(this.player.frame.name);
+      this.spiritAvatar.setScale(majorR >= 6 ? 1.95 : 1.7);
     }
 
     // Smooth hold-to-attack & buffered combo execution
@@ -1089,27 +1065,37 @@ export class SideScrollScene extends Phaser.Scene {
     }
     this.cooldowns.skill1 = now + 3800;
     this.mp -= 20;
-    this.attackAnimUntil = now + 300;
-    this.invulnUntil = Math.max(this.invulnUntil, now + 260);
+    this.attackAnimUntil = now + 320;
+    this.invulnUntil = Math.max(this.invulnUntil, now + 280);
 
     soundEngine.playSkillBurst();
     const stats = this.getEffectiveStats();
     const mult = MASTERY_TIERS[tier].mult * 1.45;
     this.player.play(`${this.heroTexKey}_cast`, true);
-    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * 50, 30, this.worldW - 30);
 
-    for (let i = -2; i <= 2; i++) {
-      const proj = this.projectiles.create(this.player.x + this.facing * 30, this.player.y + i * 16, 'chan_thuy_proj').setDepth(25);
-      proj.setScale(1.45).setTint(0xfde047).setFlipX(this.facing < 0);
-      proj.damage = Math.round(stats.atk * mult);
-      proj.pierce = 5;
+    // 2 Shadow-clone forward dash slashes!
+    for (let g = 0; g < 2; g++) {
+      const clone = this.add.image(this.player.x + this.facing * (g * 26), this.player.y, this.heroTexKey, 16)
+        .setFlipX(this.facing < 0).setAlpha(0.55).setTint(0xfde047).setDepth(21).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: clone, alpha: 0, x: clone.x + this.facing * 40, duration: 240, onComplete: () => clone.destroy() });
+    }
+    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * 55, 30, this.worldW - 30);
+
+    // 13 Fan-Shaped Golden-Cyan Crescent Sword Waves (Thần Mạch Thập Tam Kiếm!)
+    for (let i = -6; i <= 6; i++) {
+      const ang = (this.facing > 0 ? 0 : Math.PI) + i * 0.085;
+      const proj = this.projectiles.create(this.player.x + this.facing * 28, this.player.y - 6, 'crescent_wave')
+        .setDepth(25).setBlendMode(Phaser.BlendModes.ADD);
+      proj.setScale((0.75 + Math.abs(i) * 0.03) * Math.min(1.4, stats.realmScale));
+      proj.setRotation(ang);
+      proj.damage = Math.round(stats.atk * mult * 0.72);
+      proj.pierce = 4;
       proj.hitSet = new Set();
-      proj.setVelocityX(this.facing * 820);
-      proj.setVelocityY(i * 42);
-      this.time.delayedCall(900, () => { if (proj.active) proj.destroy(); });
+      this.physics.velocityFromRotation(ang, 820, proj.body.velocity);
+      this.time.delayedCall(750, () => { if (proj.active) proj.destroy(); });
     }
     this.spawnFloatingText(this.player.x, this.player.y - 62, 'Thần Mạch Thập Tam Kiếm!', '#fde047');
-    this.cameras.main.shake(120, 0.005);
+    this.cameras.main.shake(140, 0.005);
     this.emitHud();
   }
 
@@ -1128,25 +1114,38 @@ export class SideScrollScene extends Phaser.Scene {
     }
     this.cooldowns.skill2 = now + 5200;
     this.mp -= 25;
-    this.attackAnimUntil = now + 280;
+    this.attackAnimUntil = now + 290;
     this.player.play(`${this.heroTexKey}_atk3`, true);
 
     soundEngine.playSkillBurst();
     const stats = this.getEffectiveStats();
-    const radius = 230 + tier * 25;
-    const ring = this.add.circle(this.player.x, this.player.y, 26, 0xf43f5e, 0.4).setDepth(24);
+    const radius = 240 + tier * 25;
+
+    // 5 Crimson Claw Slash Marks tearing both sides + Crimson Shockwave!
+    [1, -1].forEach((dir) => {
+      const claw = this.add.image(this.player.x + dir * 68, this.player.y - 6, 'claw_slash')
+        .setDepth(27).setFlipX(dir < 0).setScale(1.15 * Math.min(1.4, stats.realmScale)).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: claw, x: claw.x + dir * 32, alpha: 0, scale: claw.scale * 1.25, duration: 280, onComplete: () => claw.destroy() });
+    });
+
+    const ring = this.add.circle(this.player.x, this.player.y, 26, 0xf43f5e, 0.35).setDepth(24);
     ring.setStrokeStyle(3.5, 0xfb7185, 0.95);
-    this.tweens.add({ targets: ring, radius, alpha: 0, duration: 380, onComplete: () => ring.destroy() });
+    this.tweens.add({ targets: ring, radius, alpha: 0, duration: 360, onComplete: () => ring.destroy() });
 
     let heal = 0;
-    this.enemies.getChildren().forEach((e) => {
+    this.enemies.getChildren().slice().forEach((e) => {
       if (!e.active) return;
       if (Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y) <= radius) {
-        const dmg = Math.round(stats.atk * (1.9 + tier * 0.45));
+        const ex = e.x;
+        const ey = e.y;
+        const dmg = Math.round(stats.atk * (1.95 + tier * 0.45));
         e.stunnedUntil = now + 1400;
         e.knockbackUntil = now + 220;
         this.applyHeroDamage(e, dmg, false, true);
         heal += Math.round(dmg * 0.16);
+        // Blood-steal orbs flying back to Thẩm Dục!
+        const bOrb = this.add.circle(ex, ey, 6, 0xf43f5e, 0.95).setDepth(28).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: bOrb, x: this.player.x, y: this.player.y, duration: 320, onComplete: () => bOrb.destroy() });
       }
     });
     if (heal > 0) this.hp = Math.min(this.maxHp, this.hp + Math.min(heal, Math.round(this.maxHp * 0.35)));
@@ -1169,32 +1168,39 @@ export class SideScrollScene extends Phaser.Scene {
     }
     this.cooldowns.skill3 = now + 8500;
     this.mp -= 40;
-    this.attackAnimUntil = now + 360;
+    this.attackAnimUntil = now + 380;
     this.player.play(`${this.heroTexKey}_cast`, true);
 
     soundEngine.playBreakthrough();
     const stats = this.getEffectiveStats();
     const dmg = Math.round(stats.atk * (2.65 + tier * 0.7));
     this.spawnFloatingText(this.player.x, this.player.y - 70, 'CỬU KIẾM TRẢM THIÊN TRẬN!', '#22d3ee');
-    this.cameras.main.shake(240, 0.01);
+    this.cameras.main.shake(260, 0.01);
 
-    // Sky Formation Halo overhead
-    const halo = this.add.ellipse(this.player.x, 95, 580, 42, 0x22d3ee, 0.25).setDepth(25);
-    halo.setStrokeStyle(2.5, 0xfde047, 0.9);
-    this.tweens.add({ targets: halo, alpha: 0, scaleX: 1.25, duration: 850, onComplete: () => halo.destroy() });
+    // Rotating Sacred Sky Formation Array overhead
+    const skyArray = this.add.image(this.player.x, 95, 'aura_halo')
+      .setDepth(25).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfde047).setScale(4.2, 0.9).setAlpha(0.9);
+    this.tweens.add({ targets: skyArray, angle: 120, alpha: 0, duration: 950, onComplete: () => skyArray.destroy() });
 
-    // 9 Giant Heaven Swords rain down across the screen!
+    // 9 Giant Heaven Blades crashing down and exploding into light pillars!
     for (let i = 0; i < 9; i++) {
-      this.time.delayedCall(i * 55, () => {
+      this.time.delayedCall(i * 60, () => {
         if (!this.scene || !this.scene.isActive()) return;
         const sx = this.player.x + (i - 4) * 90;
-        const proj = this.projectiles.create(sx, 85, 'chan_thuy_proj').setDepth(26);
-        proj.setScale(1.85).setTint(0x22d3ee).setRotation(Math.PI / 2);
+        const proj = this.projectiles.create(sx, 85, 'heaven_sword').setDepth(26).setBlendMode(Phaser.BlendModes.ADD);
+        proj.setScale(1.15 * Math.min(1.35, stats.realmScale));
         proj.damage = dmg;
-        proj.pierce = 5;
+        proj.pierce = 6;
         proj.hitSet = new Set();
-        proj.setVelocityY(900);
-        this.time.delayedCall(900, () => { if (proj.active) proj.destroy(); });
+        proj.setVelocityY(950);
+        this.time.delayedCall(620, () => {
+          if (proj.active) {
+            const burst = this.add.image(proj.x, this.groundY - 120, 'breakthrough_pillar')
+              .setDepth(24).setBlendMode(Phaser.BlendModes.ADD).setTint(0x22d3ee).setScale(0.45, 0.5).setAlpha(0.75);
+            this.tweens.add({ targets: burst, scaleX: 0.05, alpha: 0, duration: 260, onComplete: () => burst.destroy() });
+            proj.destroy();
+          }
+        });
       });
     }
     this.emitHud();
@@ -1212,10 +1218,20 @@ export class SideScrollScene extends Phaser.Scene {
     this.cooldowns.eye = now + 7000;
     soundEngine.playScanEye();
 
+    // Eye-Beam Sweep Triangle from Thẩm Dục's eyes
+    const beam = this.add.triangle(this.player.x + this.facing * 240, this.player.y - 20, 0, 80, 480, 0, 480, 160, 0x22d3ee, 0.25)
+      .setDepth(30).setBlendMode(Phaser.BlendModes.ADD);
+    if (this.facing < 0) beam.setFlipX(true);
+    this.tweens.add({ targets: beam, alpha: 0, duration: 420, onComplete: () => beam.destroy() });
+
     const scanned = [];
     this.enemies.getChildren().forEach((e) => {
       if (!e.active) return;
       e.weakenedUntil = now + 8000;
+      const lock = this.add.circle(e.x, e.y, 26, 0xef4444, 0.15).setDepth(31);
+      lock.setStrokeStyle(2, 0x22d3ee, 0.9);
+      this.tweens.add({ targets: lock, scale: 1.5, alpha: 0, duration: 550, onComplete: () => lock.destroy() });
+
       const tag = this.add.text(e.x, e.y - 86, `[Soi Thấu] ${e.cfg.name}\nHP: ${e.hp}/${e.maxHp} • Yếu Điểm +25%`, {
         fontFamily: 'Inter, sans-serif',
         fontSize: '10px',
@@ -1243,12 +1259,19 @@ export class SideScrollScene extends Phaser.Scene {
     this.cooldowns.treasure = now + 11000;
     soundEngine.playTreasurePing();
 
+    const wave = this.add.circle(this.player.x, this.player.y, 24, 0xfbbf24, 0.1).setDepth(28);
+    wave.setStrokeStyle(3, 0xfde047, 0.9);
+    this.tweens.add({ targets: wave, radius: 680, alpha: 0, duration: 650, onComplete: () => wave.destroy() });
+
     let found = 0;
     this.chests.getChildren().forEach((c) => {
       if (!c.active) return;
       c.setAlpha(1);
       c.revealed = true;
       found++;
+      const pillar = this.add.image(c.x, c.y - 110, 'breakthrough_pillar')
+        .setDepth(24).setBlendMode(Phaser.BlendModes.ADD).setTint(0xfde047).setScale(0.35, 0.55).setAlpha(0.8);
+      this.tweens.add({ targets: pillar, alpha: 0, duration: 1100, onComplete: () => pillar.destroy() });
     });
     if (found === 0) this.spawnTreasureChests(2);
     this.spawnFloatingText(this.player.x, this.player.y - 62, 'Tầm Bảo Thần Thông: Hiện Bảo Rương!', '#fde047');
@@ -1266,7 +1289,22 @@ export class SideScrollScene extends Phaser.Scene {
     this.cooldowns.stealth = now + 9500;
     this.stealthActive = true;
     this.stealthEndTime = now + 4500 + tier * 700;
-    this.player.setAlpha(0.42);
+    this.player.setAlpha(0.38);
+
+    // Ink-smoke veil burst around Thẩm Dục
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI * 2) / 8;
+      const sm = this.add.circle(this.player.x, this.player.y, 12, 0x334155, 0.65).setDepth(26);
+      this.tweens.add({
+        targets: sm,
+        x: this.player.x + Math.cos(ang) * 42,
+        y: this.player.y + Math.sin(ang) * 42,
+        alpha: 0,
+        scale: 1.5,
+        duration: 360,
+        onComplete: () => sm.destroy()
+      });
+    }
     soundEngine.playStealth();
     this.spawnFloatingText(this.player.x, this.player.y - 62, 'Ẩn Khí Quyết: Lão Lục (2.5x Crit)!', '#94a3b8');
   }
@@ -1312,6 +1350,16 @@ export class SideScrollScene extends Phaser.Scene {
     soundEngine.playHit();
     enemy.setTintFill(0xffffff);
     this.time.delayedCall(75, () => { if (enemy.active) enemy.clearTint(); });
+
+    // Lý Thất (Hồi 3 Boss) kích hoạt Thương Lão Tàn Hồn khi dưới 50% HP!
+    if (enemy.active && enemy.cfg?.profileId === 'ly_that' && !enemy.thuongLaoAwakened && enemy.hp > 0 && enemy.hp <= enemy.maxHp * 0.5) {
+      enemy.thuongLaoAwakened = true;
+      enemy.atk = Math.round(enemy.atk * 1.35);
+      enemy.moveSpeed = Math.round(enemy.moveSpeed * 1.2);
+      const aura = this.add.circle(enemy.x, enemy.y, 48, 0x34d399, 0.3).setDepth(24);
+      this.tweens.add({ targets: aura, radius: 130, alpha: 0, duration: 500, onComplete: () => aura.destroy() });
+      this.spawnFloatingText(enemy.x, enemy.y - 82, 'THƯƠNG LÃO TÀN HỒN HỘ THÂN!', '#34d399', '14px');
+    }
 
     this.spawnFloatingText(
       enemy.x + Phaser.Math.Between(-12, 12),

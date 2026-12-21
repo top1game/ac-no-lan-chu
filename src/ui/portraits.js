@@ -14,7 +14,10 @@ const PALETTES = {
   ly_that: { bg: '#0e241d', robe: '#047857', accent: '#34d399', hair: '#111827', skin: '#fde6d2', emblem: '💍' },
   doan_moc_thong: { bg: '#2b0912', robe: '#881337', accent: '#fb7185', hair: '#27272a', skin: '#e7c6ab', emblem: '🩸' },
   tham_huy: { bg: '#1f1610', robe: '#d97706', accent: '#fde047', hair: '#0f172a', skin: '#f5d0b5', emblem: '🔱' },
-  tran_binh_an: { bg: '#0f1e2e', robe: '#1d4ed8', accent: '#fde047', hair: '#090d16', skin: '#fde6d2', emblem: '⚡' }
+  tran_binh_an: { bg: '#0f1e2e', robe: '#1d4ed8', accent: '#fde047', hair: '#090d16', skin: '#fde6d2', emblem: '⚡' },
+  tieu_diep: { bg: '#1e1b2e', robe: '#14b8a6', accent: '#99f6e4', hair: '#1e1b2e', skin: '#ffe4d6', emblem: '✿' },
+  thoi_moc_son: { bg: '#1f1812', robe: '#78716c', accent: '#fbbf24', hair: '#44403c', skin: '#e7c6ab', emblem: '🍗' },
+  phong_uyen_nhi: { bg: '#231126', robe: '#db2777', accent: '#fbcfe8', hair: '#0f172a', skin: '#ffe4e6', emblem: '💊' }
 };
 
 export function renderPortraitSvg(id) {

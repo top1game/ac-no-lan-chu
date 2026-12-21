@@ -57,14 +57,23 @@ export class SystemUI {
     this.bindGlobalEvents();
     this.renderAll();
 
-    // Auto-save every 15s into IndexedDB
+    // Auto-save every 10s + immediately on iOS Safari pagehide / tab switch
     setInterval(() => {
       saveGameState(this.state, 'autosave', 'Tự Động Lưu (Hiện Tại)').catch(() => {});
-    }, 15000);
+    }, 10000);
+    window.addEventListener('pagehide', () => {
+      saveGameState(this.state, 'autosave', 'Tự Động Lưu (Hiện Tại)').catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        saveGameState(this.state, 'autosave', 'Tự Động Lưu (Hiện Tại)').catch(() => {});
+      }
+    });
 
-    // Launch current act (with intro dialogue if first time on act_1)
+    // Launch current act (only show Act 1 intro if starter hasn't been opened and no kills/progress yet)
     const act = STORY_ACTS.find((a) => a.id === this.state.currentActId) || STORY_ACTS[0];
-    this.launchAct(act, !this.state.starterOpened);
+    const showIntro = !this.state.starterOpened && (this.state.totalKills || 0) === 0;
+    this.launchAct(act, showIntro);
   }
 
   bindGlobalEvents() {
@@ -490,11 +499,13 @@ export class SystemUI {
     this.renderAll();
   }
 
-  openStarterPack() {
-    if ((this.state.inventory.tan_thu_goi_qua || 0) <= 0) return;
-    this.state.inventory.tan_thu_goi_qua -= 1;
-    if (this.state.inventory.tan_thu_goi_qua <= 0) delete this.state.inventory.tan_thu_goi_qua;
-
+  async openStarterPack() {
+    if (this.state.starterOpened || (this.state.inventory.tan_thu_goi_qua || 0) <= 0) {
+      delete this.state.inventory.tan_thu_goi_qua;
+      this.renderAll();
+      return;
+    }
+    delete this.state.inventory.tan_thu_goi_qua;
     this.state.starterOpened = true;
     // Exact Chapter 1 Starter Pack!
     this.addItem('can_cot_dan', 1);
@@ -513,7 +524,7 @@ export class SystemUI {
     );
     this.logChronicle('Mở Tân Thủ Gói Quà Lớn: trang bị Linh Binh Chân Thủy Chín Kiếm!', 'item');
     this.scene?.syncPlayerState(this.state, false);
-    saveGameState(this.state, 'autosave');
+    await saveGameState(this.state, 'autosave', 'Tự Động Lưu (Hiện Tại)');
     this.renderAll();
   }
 
@@ -792,7 +803,7 @@ export class SystemUI {
     const realmStyle = getHeroRealmStyle(this.state.majorRealm);
     const combatPower = computeCombatPower(stats);
 
-    const starterBanner = (this.state.inventory.tan_thu_goi_qua || 0) > 0
+    const starterBanner = !this.state.starterOpened && (this.state.inventory.tan_thu_goi_qua || 0) > 0
       ? `<div class="starter-cta">
           <div>
             <strong>🎁 Tân Thủ Gói Quà Lớn (Chưa Mở!)</strong>

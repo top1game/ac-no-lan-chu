@@ -611,4 +611,96 @@ export function generateWorldEffectsTextures(scene) {
     ctx.fillRect(0, 0, 120, 480);
     scene.textures.addCanvas('breakthrough_pillar', c);
   }
+
+  // === DISTINCT SKILL VFX TEXTURES ===
+  // 1. Huyết Thi Trảo: 5 Crimson Claw Marks
+  if (!scene.textures.exists('claw_slash')) {
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.strokeStyle = '#fb7185';
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const off = (i - 2) * 16;
+      ctx.lineWidth = i === 2 ? 7 : 5;
+      ctx.beginPath();
+      ctx.moveTo(16, 30 + off);
+      ctx.quadraticCurveTo(64, 18 + off, 114, 72 + off);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = '#fb7185';
+    }
+    scene.textures.addCanvas('claw_slash', c);
+  }
+
+  // 2. Cửu Kiếm Trảm Thiên Trận: Giant Divine Descending Blade
+  if (!scene.textures.exists('heaven_sword')) {
+    const c = document.createElement('canvas');
+    c.width = 48;
+    c.height = 136;
+    const ctx = c.getContext('2d');
+    // Aura glow
+    const grad = ctx.createLinearGradient(0, 0, 48, 0);
+    grad.addColorStop(0, 'rgba(34,211,238,0)');
+    grad.addColorStop(0.5, 'rgba(34,211,238,0.6)');
+    grad.addColorStop(1, 'rgba(34,211,238,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 10, 48, 120);
+    // Blade body
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.moveTo(24, 132);
+    ctx.lineTo(14, 34);
+    ctx.lineTo(34, 34);
+    ctx.closePath();
+    ctx.fill();
+    // Hilt
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(10, 28, 28, 7);
+    ctx.fillRect(21, 8, 6, 20);
+    scene.textures.addCanvas('heaven_sword', c);
+  }
+
+  // 3. Thần Mạch 13 Kiếm: Golden-Cyan Crescent Sword Wave
+  if (!scene.textures.exists('crescent_wave')) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 88;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(14, 6);
+    ctx.quadraticCurveTo(64, 44, 14, 82);
+    ctx.quadraticCurveTo(36, 44, 14, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    scene.textures.addCanvas('crescent_wave', c);
+  }
+
+  // 4. Thông Thiên / Bán Thần Lightning Arc
+  if (!scene.textures.exists('lightning_arc')) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 96;
+    const ctx = c.getContext('2d');
+    ctx.strokeStyle = '#67e8f9';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(32, 4);
+    ctx.lineTo(16, 30);
+    ctx.lineTo(42, 46);
+    ctx.lineTo(18, 72);
+    ctx.lineTo(36, 92);
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    scene.textures.addCanvas('lightning_arc', c);
+  }
 }

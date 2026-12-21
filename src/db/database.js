@@ -109,11 +109,22 @@ export async function loadGameState(slotId = 'autosave') {
   }
   if (!record) return null;
   const defaults = createInitialPlayerState();
+  const mergedInventory = record.inventory ? { ...record.inventory } : { ...defaults.inventory };
+  const alreadyProgressed = Boolean(
+    record.starterOpened ||
+    (record.majorRealm || 0) > 0 ||
+    (record.subRealm || 2) > 2 ||
+    (record.clearedActs && record.clearedActs.length > 0)
+  );
+  if (alreadyProgressed) {
+    delete mergedInventory.tan_thu_goi_qua;
+  }
   return {
     ...defaults,
     ...record,
+    starterOpened: alreadyProgressed ? true : Boolean(record.starterOpened),
     skills: { ...defaults.skills, ...(record.skills || {}) },
-    inventory: { ...defaults.inventory, ...(record.inventory || {}) }
+    inventory: mergedInventory
   };
 }
 
