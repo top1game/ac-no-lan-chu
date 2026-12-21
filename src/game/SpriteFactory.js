@@ -478,5 +478,137 @@ export function generateWorldEffectsTextures(scene) {
   g.generateTexture('hp_orb', 20, 20);
   g.clear();
 
+  // Kim Đan / Spirit Core Orb
+  g.fillStyle(0xffffff, 0.95);
+  g.fillCircle(10, 10, 5);
+  g.lineStyle(2, 0xfde047, 0.85);
+  g.strokeCircle(10, 10, 8);
+  g.generateTexture('kim_dan_orb', 20, 20);
+  g.clear();
+
   g.destroy();
+
+  // === LUMINOUS DRAGON-BOY KI AURA & XIANXIA HALO TEXTURES ===
+  if (!scene.textures.exists('aura_flame')) {
+    const c = document.createElement('canvas');
+    c.width = 160;
+    c.height = 180;
+    const ctx = c.getContext('2d');
+
+    // Soft outer radial energy glow (white-tinted so Phaser setTint colors it vibrantly!)
+    const grad = ctx.createRadialGradient(80, 105, 8, 80, 98, 72);
+    grad.addColorStop(0, 'rgba(255,255,255,0.82)');
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.34)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 160, 180);
+
+    // Jagged rising Ki flame tongues (Super Saiyan / Dragon-Boy style)
+    const tongues = [
+      { x: 80, top: 10, w: 32, a: 0.72 },
+      { x: 52, top: 28, w: 22, a: 0.56 },
+      { x: 108, top: 28, w: 22, a: 0.56 },
+      { x: 34, top: 54, w: 18, a: 0.42 },
+      { x: 126, top: 54, w: 18, a: 0.42 },
+      { x: 65, top: 18, w: 18, a: 0.65 },
+      { x: 95, top: 18, w: 18, a: 0.65 }
+    ];
+    tongues.forEach((t) => {
+      const fg = ctx.createLinearGradient(t.x, 152, t.x, t.top);
+      fg.addColorStop(0, `rgba(255,255,255,${t.a * 0.4})`);
+      fg.addColorStop(0.5, `rgba(255,255,255,${t.a})`);
+      fg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(t.x - t.w, 150);
+      ctx.quadraticCurveTo(t.x - t.w * 0.45, (150 + t.top) * 0.5, t.x, t.top);
+      ctx.quadraticCurveTo(t.x + t.w * 0.45, (150 + t.top) * 0.5, t.x + t.w, 150);
+      ctx.closePath();
+      ctx.fill();
+    });
+    scene.textures.addCanvas('aura_flame', c);
+  }
+
+  if (!scene.textures.exists('aura_halo')) {
+    const c = document.createElement('canvas');
+    c.width = 148;
+    c.height = 148;
+    const ctx = c.getContext('2d');
+    ctx.translate(74, 74);
+
+    // Outer glowing ring
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 58, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 44, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Eight-Trigram / Sacred Rune Rays
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.save();
+      ctx.rotate(a);
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(44, 0);
+      ctx.lineTo(66, 0);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillRect(49, -3, 5, 6);
+      ctx.restore();
+    }
+
+    // Inner Octagram Star
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.5;
+    for (let offset = 0; offset < 2; offset++) {
+      ctx.beginPath();
+      for (let i = 0; i <= 4; i++) {
+        const a = (i * Math.PI) / 2 + offset * (Math.PI / 4);
+        const rx = Math.cos(a) * 44;
+        const ry = Math.sin(a) * 44;
+        if (i === 0) ctx.moveTo(rx, ry);
+        else ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+    }
+    scene.textures.addCanvas('aura_halo', c);
+  }
+
+  if (!scene.textures.exists('aura_ground_glow')) {
+    const c = document.createElement('canvas');
+    c.width = 140;
+    c.height = 44;
+    const ctx = c.getContext('2d');
+    const g2 = ctx.createRadialGradient(70, 22, 4, 70, 22, 66);
+    g2.addColorStop(0, 'rgba(255,255,255,0.85)');
+    g2.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+    g2.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, 140, 44);
+    scene.textures.addCanvas('aura_ground_glow', c);
+  }
+
+  if (!scene.textures.exists('breakthrough_pillar')) {
+    const c = document.createElement('canvas');
+    c.width = 120;
+    c.height = 480;
+    const ctx = c.getContext('2d');
+    const lg = ctx.createLinearGradient(0, 0, 120, 0);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.3, 'rgba(255,255,255,0.45)');
+    lg.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+    lg.addColorStop(0.7, 'rgba(255,255,255,0.45)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 0, 120, 480);
+    scene.textures.addCanvas('breakthrough_pillar', c);
+  }
 }

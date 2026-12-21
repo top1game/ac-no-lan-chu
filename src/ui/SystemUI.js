@@ -6,7 +6,8 @@ import {
   BONE_ROOT_TIERS,
   getRealmInfo,
   getNextRealmCost,
-  computeRealmStats
+  computeRealmStats,
+  computeCombatPower
 } from '../data/realms.js';
 import { SKILLS_CATALOG, MASTERY_TIERS, getSkillUpgradeCost } from '../data/skills.js';
 import {
@@ -431,6 +432,8 @@ export class SystemUI {
     const cost = getNextRealmCost(this.state.majorRealm, this.state.subRealm);
     if (this.state.killingPoints < cost || cost === Infinity) return;
 
+    const prevStats = this.scene ? this.scene.getEffectiveStats() : computeRealmStats(this.state.majorRealm, this.state.subRealm, this.state.boneRootIdx);
+
     this.state.killingPoints = Math.round((this.state.killingPoints - cost) * 10) / 10;
     let isMajorBreak = false;
     if (this.state.subRealm < 8) {
@@ -443,24 +446,28 @@ export class SystemUI {
 
     const info = getRealmInfo(this.state.majorRealm, this.state.subRealm);
     this.scene?.syncPlayerState(this.state, true);
+    const nextStats = this.scene ? this.scene.getEffectiveStats() : computeRealmStats(this.state.majorRealm, this.state.subRealm, this.state.boneRootIdx);
+    const dAtk = Math.max(1, nextStats.atk - prevStats.atk);
+    const dHp = Math.max(1, nextStats.maxHp - prevStats.maxHp);
+
     this.scene?.spawnFloatingText(
       this.scene.player.x,
-      this.scene.player.y - 50,
-      `ĐỘT PHÁ: ${info.fullName}!`,
+      this.scene.player.y - 60,
+      `ĐỘT PHÁ: ${info.fullName} (+${dAtk} Công, +${dHp} HP)!`,
       info.major.color,
-      '16px'
+      '15px'
     );
 
     if (isMajorBreak) {
       soundEngine.playBreakthrough();
       confetti({ particleCount: 100, spread: 80, origin: { y: 0.55 } });
-      this.showSystemToast(`CHẤN ĐỘNG! Đột phá Đại Cảnh Giới: ${info.fullTitle}!`, 'gold');
+      this.showSystemToast(`CHẤN ĐỘNG! Đột phá Đại Cảnh Giới: ${info.fullTitle} (+${dAtk} Công Kích, +${dHp} Sinh Lực)!`, 'gold');
     } else {
       soundEngine.playSystemPing();
-      this.showSystemToast(`ĐỐT! Tu vi tăng lên ${info.fullName}!`, 'cyan');
+      this.showSystemToast(`ĐỐT! Tu vi tăng lên ${info.fullName} (+${dAtk} Công Kích, +${dHp} Sinh Lực)!`, 'cyan');
     }
 
-    this.logChronicle(`Tiêu hao ${cost} điểm, đột phá tới ${info.fullName}.`, 'realm');
+    this.logChronicle(`Tiêu hao ${cost} điểm, đột phá tới ${info.fullName} (+${dAtk} Công, +${dHp} HP).`, 'realm');
     saveGameState(this.state, 'autosave');
     this.renderAll();
   }
@@ -783,6 +790,7 @@ export class SystemUI {
     const weapon = WEAPONS[this.state.equippedWeapon] || WEAPONS.pham_kiem;
 
     const realmStyle = getHeroRealmStyle(this.state.majorRealm);
+    const combatPower = computeCombatPower(stats);
 
     const starterBanner = (this.state.inventory.tan_thu_goi_qua || 0) > 0
       ? `<div class="starter-cta">
@@ -843,6 +851,7 @@ export class SystemUI {
         </div>
         <div class="stat-line"><span>Căn cốt:</span><strong style="color:${bone.color}">${bone.name}</strong></div>
         <div class="stat-line"><span>Hình thái biến thân:</span><strong style="color:${info.major.color}">${realmStyle.name}</strong></div>
+        <div class="stat-line"><span>Tổng Công Lực:</span><strong style="color:#fde047">${combatPower.toLocaleString('vi-VN')}</strong></div>
         <div class="stat-line"><span>Binh khí:</span><strong style="color:${weapon.color}">${weapon.name}</strong></div>
         <div class="stat-line"><span>Điểm Giết Chóc:</span><strong class="kp-num">${this.state.killingPoints.toLocaleString('vi-VN')}</strong></div>
         <div class="mini-stats-grid">

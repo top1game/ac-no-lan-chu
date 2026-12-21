@@ -202,12 +202,16 @@ export function getNextRealmCost(majorIdx, subIdx) {
 export function computeRealmStats(majorIdx, subIdx, boneRootIdx = 0) {
   const m = MAJOR_REALMS[Math.min(majorIdx, MAJOR_REALMS.length - 1)];
   const bone = BONE_ROOT_TIERS[Math.min(boneRootIdx, BONE_ROOT_TIERS.length - 1)];
-  const subFactor = 1 + subIdx * 0.14;
+  const subFactor = 1 + subIdx * 0.22;
   return {
     maxHp: Math.round(m.baseHp * subFactor * bone.mult),
     atk: Math.round(m.baseAtk * subFactor * bone.mult),
     def: Math.round(m.baseDef * subFactor * bone.mult),
-    speed: m.baseSpeed + subIdx * 3,
+    speed: m.baseSpeed + subIdx * 4,
     swordCount: m.swordCount
   };
+}
+
+export function computeCombatPower(stats) {
+  return Math.round(stats.atk * 5 + stats.maxHp * 0.6 + stats.def * 2.5 + (stats.swordCount || 1) * 45);
 }

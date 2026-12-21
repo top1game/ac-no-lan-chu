@@ -137,11 +137,17 @@ export class SideScrollScene extends Phaser.Scene {
     this.enemyProjectiles = this.physics.add.group({ allowGravity: false });
     this.enemies = this.physics.add.group({ allowGravity: true });
 
-    // Hero Aura Layer (Dragon-Boy transformation flames!)
-    this.auraBack = this.add.ellipse(300, 500, 68, 92, 0x38bdf8, 0).setDepth(18);
-    this.auraRing = this.add.circle(300, 520, 44, 0x38bdf8, 0).setDepth(17);
-    this.auraCrown = this.add.circle(300, 470, 34, 0xfde047, 0).setDepth(17);
-    this.auraCrown.setStrokeStyle(2.5, 0xfde047, 0);
+    // Hero Luminous Dragon-Boy Ki Aura & Sacred Halo Layers
+    this.auraGround = this.add.image(300, 535, 'aura_ground_glow')
+      .setDepth(15).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.auraHalo = this.add.image(300, 492, 'aura_halo')
+      .setDepth(16).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.auraFlameBack = this.add.image(300, 488, 'aura_flame')
+      .setDepth(17).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.auraFlameFront = this.add.image(300, 492, 'aura_flame')
+      .setDepth(23).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    this.kimDanOrb = this.add.image(300, 470, 'kim_dan_orb')
+      .setDepth(24).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
 
     // Hero Sprite
     this.heroTexKey = generateHeroSheet(this, 0);
@@ -331,13 +337,15 @@ export class SideScrollScene extends Phaser.Scene {
   }
 
   syncPlayerState(state, resetHp = false) {
-    const prevRealm = this.playerState ? this.playerState.majorRealm : -1;
+    const prevMajor = this.playerState ? this.playerState.majorRealm : -1;
+    const prevSub = this.playerState ? this.playerState.subRealm : -1;
     this.playerState = state;
 
     const stats = this.getEffectiveStats();
     const prevMax = this.maxHp || stats.maxHp;
+    const prevMaxMp = this.maxMp || 100;
     this.maxHp = stats.maxHp;
-    this.maxMp = 100 + state.majorRealm * 40 + (state.skills.doan_than_quyet || 0) * 20;
+    this.maxMp = 100 + state.majorRealm * 85 + state.subRealm * 12 + (state.skills.doan_than_quyet || 0) * 35;
 
     if (resetHp) {
       this.hp = this.maxHp;
@@ -345,14 +353,21 @@ export class SideScrollScene extends Phaser.Scene {
     } else {
       const ratio = this.hp / prevMax;
       this.hp = Math.min(this.maxHp, Math.max(1, Math.round(ratio * this.maxHp)));
+      const mpRatio = this.mp / prevMaxMp;
+      this.mp = Math.min(this.maxMp, Math.max(10, Math.round(mpRatio * this.maxMp)));
     }
 
     // Update Hero Animated Form / Transformation Costume when Major Realm changes!
-    if (prevRealm !== state.majorRealm) {
+    if (prevMajor !== state.majorRealm) {
       this.heroTexKey = generateHeroSheet(this, state.majorRealm);
       ensureAllCharacterAnims(this, this.heroTexKey);
       this.player.setTexture(this.heroTexKey, 0);
       this.player.play(`${this.heroTexKey}_idle`);
+    }
+
+    // Play dramatic Breakthrough Aura Pillar when Tu Vi increases!
+    if (prevMajor !== -1 && (state.majorRealm > prevMajor || (state.majorRealm === prevMajor && state.subRealm > prevSub))) {
+      this.playBreakthroughVfx(state.majorRealm, state.majorRealm > prevMajor);
     }
 
     this.updateRealmAuraVisuals();
@@ -362,28 +377,90 @@ export class SideScrollScene extends Phaser.Scene {
 
   updateRealmAuraVisuals() {
     if (!this.playerState) return;
-    const style = getHeroRealmStyle(this.playerState.majorRealm);
+    const r = this.playerState.majorRealm;
+    const style = getHeroRealmStyle(r);
     if (style.auraColor) {
       const col = Phaser.Display.Color.HexStringToColor(style.auraColor).color;
-      this.auraBack.setFillStyle(col, 0.22 + this.playerState.majorRealm * 0.02);
-      this.auraRing.setFillStyle(col, 0.14);
-      this.auraRing.setStrokeStyle(2, col, 0.7);
-      if (this.playerState.majorRealm >= 4) {
-        this.auraCrown.setStrokeStyle(2.5, col, 0.65);
+      const baseScale = 0.62 + r * 0.1;
+      this.auraFlameBack.setTint(col).setAlpha(Math.min(0.85, 0.35 + r * 0.065)).setScale(baseScale);
+      this.auraFlameFront.setTint(0xffffff).setAlpha(Math.min(0.42, 0.12 + r * 0.035)).setScale(baseScale * 0.78);
+      this.auraGround.setTint(col).setAlpha(Math.min(0.9, 0.4 + r * 0.06)).setScale(0.75 + r * 0.08);
+      if (r >= 3) {
+        this.auraHalo.setTint(col).setAlpha(Math.min(0.85, 0.3 + (r - 2) * 0.09)).setScale(0.72 + (r - 3) * 0.09);
       } else {
-        this.auraCrown.setStrokeStyle(0, col, 0);
+        this.auraHalo.setAlpha(0);
       }
+      this.kimDanOrb.setVisible(r >= 4).setTint(col);
     } else {
-      this.auraBack.setFillStyle(0x000000, 0);
-      this.auraRing.setFillStyle(0x000000, 0);
-      this.auraRing.setStrokeStyle(0, 0x000000, 0);
-      this.auraCrown.setStrokeStyle(0, 0x000000, 0);
+      this.auraFlameBack.setAlpha(0);
+      this.auraFlameFront.setAlpha(0);
+      this.auraGround.setAlpha(0);
+      this.auraHalo.setAlpha(0);
+      this.kimDanOrb.setVisible(false);
     }
+  }
+
+  playBreakthroughVfx(majorRealm, isMajorBreak) {
+    if (!this.player) return;
+    const style = getHeroRealmStyle(majorRealm);
+    const colHex = style.auraColor || '#38bdf8';
+    const col = Phaser.Display.Color.HexStringToColor(colHex).color;
+    const px = this.player.x;
+    const py = this.player.y;
+
+    // 1. Heavenly Pillar of Light shooting skyward
+    const pillar = this.add.image(px, py - 180, 'breakthrough_pillar')
+      .setDepth(38).setBlendMode(Phaser.BlendModes.ADD).setTint(col)
+      .setScale(isMajorBreak ? 1.5 : 0.9, 1.3).setAlpha(0.95);
+    this.tweens.add({
+      targets: pillar,
+      scaleX: 0.15,
+      alpha: 0,
+      duration: isMajorBreak ? 950 : 600,
+      ease: 'Cubic.easeOut',
+      onComplete: () => pillar.destroy()
+    });
+
+    // 2. Expanding Shockwave Rings
+    const ringCount = isMajorBreak ? 2 : 1;
+    for (let i = 0; i < ringCount; i++) {
+      const ring = this.add.circle(px, py, 24, col, 0.25).setDepth(37).setBlendMode(Phaser.BlendModes.ADD);
+      ring.setStrokeStyle(isMajorBreak ? 4 : 2.5, 0xffffff, 0.95);
+      this.tweens.add({
+        targets: ring,
+        radius: (isMajorBreak ? 240 : 140) + i * 70,
+        alpha: 0,
+        delay: i * 110,
+        duration: 550,
+        onComplete: () => ring.destroy()
+      });
+    }
+
+    // 3. Radial Energy Sparks
+    const sparkCount = isMajorBreak ? 24 : 12;
+    for (let i = 0; i < sparkCount; i++) {
+      const ang = (i * Math.PI * 2) / sparkCount;
+      const dist = isMajorBreak ? 145 : 90;
+      const sp = this.add.circle(px, py, isMajorBreak ? 4.5 : 3, i % 2 === 0 ? col : 0xffffff, 0.95)
+        .setDepth(39).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({
+        targets: sp,
+        x: px + Math.cos(ang) * dist,
+        y: py + Math.sin(ang) * dist - 20,
+        alpha: 0,
+        scale: 0.2,
+        duration: 520,
+        ease: 'Cubic.easeOut',
+        onComplete: () => sp.destroy()
+      });
+    }
+
+    this.cameras.main.shake(isMajorBreak ? 220 : 100, isMajorBreak ? 0.008 : 0.003);
   }
 
   getEffectiveStats() {
     const s = this.playerState;
-    if (!s) return { maxHp: 120, atk: 20, def: 6, speed: 240, crit: 0.1, swordCount: 1 };
+    if (!s) return { maxHp: 120, atk: 20, def: 6, speed: 240, crit: 0.1, swordCount: 1, realmScale: 1 };
     const base = computeRealmStats(s.majorRealm, s.subRealm, s.boneRootIdx);
     const weapon = WEAPONS[s.equippedWeapon] || WEAPONS.pham_kiem;
 
@@ -392,6 +469,10 @@ export class SideScrollScene extends Phaser.Scene {
     const tierLongTuong = s.skills.long_tuong_doan_the || 0;
     const tierLuuVan = s.skills.luu_van || 0;
     const tierDoanThan = s.skills.doan_than_quyet || 0;
+
+    // Weapon scales up with Tu Vi so every breakthrough boosts Công Lực dramatically!
+    const weaponScale = 1 + s.majorRealm * 0.45 + s.subRealm * 0.08;
+    const scaledWeaponAtk = Math.round(weapon.atkBonus * weaponScale);
 
     const hpMult = 1 + tierLietDuong * 0.1 + tierLongTuong * 0.25;
     const atkMult = 1 + tierLietDuong * 0.12 + tierNguThuy * 0.28;
@@ -402,11 +483,12 @@ export class SideScrollScene extends Phaser.Scene {
 
     return {
       maxHp: Math.round(base.maxHp * hpMult),
-      atk: Math.round((base.atk + weapon.atkBonus) * atkMult),
+      atk: Math.round((base.atk + scaledWeaponAtk) * atkMult),
       def: Math.round(base.def * defMult),
-      speed: Math.min(460, base.speed + 40 + speedBonus),
+      speed: Math.min(470, base.speed + 40 + speedBonus),
       crit,
-      swordCount
+      swordCount,
+      realmScale: 1 + s.majorRealm * 0.075
     };
   }
 
@@ -631,9 +713,12 @@ export class SideScrollScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.isPaused || !this.playerState) return;
+    if (this.isPaused || !this.playerState || !this.player?.body) return;
 
     const stats = this.getEffectiveStats();
+    const majorR = this.playerState.majorRealm;
+    const style = getHeroRealmStyle(majorR);
+    const auraCol = style.auraColor ? Phaser.Display.Color.HexStringToColor(style.auraColor).color : 0x38bdf8;
     const onGround = this.player.body.blocked.down || this.player.body.touching.down;
     if (onGround) {
       const hasLuuVan = (this.playerState.skills.luu_van || 0) > 0;
@@ -649,23 +734,25 @@ export class SideScrollScene extends Phaser.Scene {
       if (this.player.anims.currentAnim?.key !== `${this.heroTexKey}_charge`) {
         this.player.play(`${this.heroTexKey}_charge`, true);
       }
-      this.mp = Math.min(this.maxMp, this.mp + delta * 0.06);
-      this.hp = Math.min(this.maxHp, this.hp + Math.max(0.25, this.maxHp * 0.00022 * delta));
-      const pulse = 1.15 + Math.sin(time * 0.025) * 0.18;
-      this.auraBack.setScale(pulse * 1.25).setFillStyle(0x38bdf8, 0.42);
-      if (Math.random() < 0.25) {
+      this.mp = Math.min(this.maxMp, this.mp + delta * 0.08);
+      this.hp = Math.min(this.maxHp, this.hp + Math.max(0.3, this.maxHp * 0.00025 * delta));
+      const pulse = (0.95 + majorR * 0.09) + Math.sin(time * 0.03) * 0.14;
+      this.auraFlameBack.setTint(auraCol).setAlpha(0.88).setScale(pulse, pulse * 1.15);
+      this.auraFlameFront.setTint(0xffffff).setAlpha(0.45).setScale(pulse * 0.8);
+      this.auraGround.setTint(auraCol).setAlpha(0.95).setScale(1.1 + majorR * 0.07);
+      if (Math.random() < 0.32) {
         const spark = this.add.circle(
-          this.player.x + Phaser.Math.Between(-34, 34),
+          this.player.x + Phaser.Math.Between(-36, 36),
           this.player.y + 30,
-          3,
-          0x67e8f9,
-          0.9
-        ).setDepth(24);
-        this.tweens.add({ targets: spark, y: spark.y - 75, alpha: 0, duration: 380, onComplete: () => spark.destroy() });
+          3.2,
+          auraCol,
+          0.95
+        ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
+        this.tweens.add({ targets: spark, y: spark.y - 88, alpha: 0, duration: 380, onComplete: () => spark.destroy() });
       }
     } else {
       // Passive MP regen
-      this.mp = Math.min(this.maxMp, this.mp + delta * 0.012);
+      this.mp = Math.min(this.maxMp, this.mp + delta * 0.015);
 
       // Horizontal Movement (Keyboard + Touch) — never locked during attacks!
       let vx = 0;
@@ -688,9 +775,27 @@ export class SideScrollScene extends Phaser.Scene {
           this.player.play(`${this.heroTexKey}_idle`, true);
         }
       }
-      const auraPulse = 1 + Math.sin(time * 0.008) * 0.08;
-      this.auraBack.setScale(auraPulse);
-      this.updateRealmAuraVisuals();
+
+      // Dynamic flickering Dragon-Boy Ki Aura when at Ngưng Khí+
+      if (majorR >= 1) {
+        const baseScale = 0.62 + majorR * 0.1;
+        const flick = 1 + Math.sin(time * 0.018) * 0.07;
+        const flick2 = 1 + Math.cos(time * 0.024) * 0.09;
+        this.auraFlameBack.setScale(baseScale * flick, baseScale * flick2);
+        this.auraFlameFront.setScale(baseScale * 0.78 * flick2, baseScale * 0.82 * flick);
+        this.auraGround.setScale((0.75 + majorR * 0.08) * flick);
+        // Rising luminous qi sparks at Khí Hải+ (majorR >= 3)
+        if (majorR >= 3 && Math.random() < 0.06 + majorR * 0.02) {
+          const sp = this.add.circle(
+            this.player.x + Phaser.Math.Between(-28, 28),
+            this.player.y + 26,
+            2.4,
+            majorR >= 7 ? 0xffffff : auraCol,
+            0.85
+          ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
+          this.tweens.add({ targets: sp, y: sp.y - 68, alpha: 0, duration: 420, onComplete: () => sp.destroy() });
+        }
+      }
     }
 
     // Smooth hold-to-attack & buffered combo execution
@@ -705,11 +810,19 @@ export class SideScrollScene extends Phaser.Scene {
       }
     }
 
-    // Position Aura layers around hero
-    this.auraBack.setPosition(this.player.x, this.player.y);
-    this.auraRing.setPosition(this.player.x, this.player.y + 28);
-    this.auraCrown.setPosition(this.player.x, this.player.y - 8);
-    this.auraCrown.setRotation(time * 0.002);
+    // Position Luminous Aura & Sacred Halo layers around hero
+    this.auraGround.setPosition(this.player.x, this.player.y + 34);
+    this.auraFlameBack.setPosition(this.player.x, this.player.y - 10);
+    this.auraFlameFront.setPosition(this.player.x, this.player.y - 6);
+    this.auraHalo.setPosition(this.player.x, this.player.y - 6);
+    this.auraHalo.setRotation(time * 0.0014);
+    if (this.kimDanOrb.visible) {
+      const kAng = time * 0.004;
+      this.kimDanOrb.setPosition(
+        this.player.x + Math.cos(kAng) * 34,
+        this.player.y - 14 + Math.sin(kAng * 2) * 10
+      );
+    }
 
     // Stealth timeout
     if (this.stealthActive && time > this.stealthEndTime) {
@@ -731,6 +844,7 @@ export class SideScrollScene extends Phaser.Scene {
     // Check nearby NPC
     this.nearbyNpc = null;
     this.npcs.getChildren().forEach((n) => {
+      if (!n.active) return;
       n.nameTxt?.setPosition(n.x, n.y - 46);
       if (Phaser.Math.Distance.Between(this.player.x, this.player.y, n.x, n.y) < 95) {
         this.nearbyNpc = n;
@@ -742,17 +856,17 @@ export class SideScrollScene extends Phaser.Scene {
       this.npcPrompt.setVisible(false);
     }
 
-    // Chicken wandering
+    // Chicken wandering (safe body guard)
     this.chickens.getChildren().forEach((ch) => {
-      if (!ch.active) return;
+      if (!ch.active || !ch.body) return;
       if (ch.body.blocked.left) ch.setVelocityX(55);
       else if (ch.body.blocked.right) ch.setVelocityX(-55);
       ch.setFlipX(ch.body.velocity.x < 0);
     });
 
-    // Enemy Side-Scrolling AI (respects knockback & hurt animation!)
+    // Enemy Side-Scrolling AI (safe body guard + knockback/hurt animation!)
     this.enemies.getChildren().forEach((e) => {
-      if (!e.active) return;
+      if (!e.active || !e.body) return;
       if (e.knockbackUntil > time) {
         e.play(`${e.texKey}_hurt`, true);
       } else if (e.stunnedUntil > time) {
@@ -781,23 +895,27 @@ export class SideScrollScene extends Phaser.Scene {
         if ((e.isBoss || e.isMiniBoss) && !this.stealthActive && time > e.nextRangedAt && Math.abs(dx) < 620) {
           e.nextRangedAt = time + (e.isBoss ? 2200 : 3200);
           const orb = this.enemyProjectiles.create(e.x, e.y - 6, 'enemy_blast').setDepth(24);
-          orb.atk = e.atk;
-          const dir = dx >= 0 ? 1 : -1;
-          orb.setVelocityX(dir * 340);
-          this.time.delayedCall(2000, () => { if (orb.active) orb.destroy(); });
+          if (orb?.body) {
+            orb.atk = e.atk;
+            const dir = dx >= 0 ? 1 : -1;
+            orb.setVelocityX(dir * 340);
+            this.time.delayedCall(2000, () => { if (orb.active) orb.destroy(); });
+          }
         }
       }
 
-      e.hpBarBg.setPosition(e.x, e.y - 48);
-      const ratio = Math.max(0, e.hp / e.maxHp);
-      e.hpBarFg.setPosition(e.x - (e.hpBarW * (1 - ratio)) / 2, e.y - 48);
-      e.hpBarFg.width = Math.max(1, e.hpBarW * ratio);
+      e.hpBarBg?.setPosition(e.x, e.y - 48);
+      if (e.hpBarFg) {
+        const ratio = Math.max(0, e.hp / e.maxHp);
+        e.hpBarFg.setPosition(e.x - (e.hpBarW * (1 - ratio)) / 2, e.y - 48);
+        e.hpBarFg.width = Math.max(1, e.hpBarW * ratio);
+      }
       e.nameTxt?.setPosition(e.x, e.y - 62);
     });
 
     // Pickups magnet
     this.pickups.getChildren().forEach((p) => {
-      if (!p.active) return;
+      if (!p.active || !p.body) return;
       if (Phaser.Math.Distance.Between(p.x, p.y, this.player.x, this.player.y) < 180) {
         this.physics.moveToObject(p, this.player, 380);
       }
@@ -809,20 +927,39 @@ export class SideScrollScene extends Phaser.Scene {
   }
 
   tryJump() {
-    if (this.isPaused || !this.playerState || this.jumpsLeft <= 0) return;
+    if (this.isPaused || !this.playerState || this.jumpsLeft <= 0 || !this.player?.body) return;
     this.jumpsLeft -= 1;
     this.player.setVelocityY(-610);
     soundEngine.playSwordSlash();
   }
 
-  // Cận chiến vung kiếm combo 3 đòn mượt mà (timestamp + input buffer, không bao giờ kẹt!)
+  // Cận chiến vung kiếm combo 3 đòn mượt mà — Auto-face địch gần + Hitbox rộng + An toàn tuyệt đối
   tryMeleeAttack() {
-    if (this.isPaused || !this.playerState) return;
+    if (this.isPaused || !this.playerState || !this.player?.body) return;
     const now = this.time.now;
     if (now < this.nextMeleeAt) {
-      // Buffer attack so rapid taps flow cleanly into next combo swing
       this.meleeBufferedUntil = now + 150;
       return;
+    }
+
+    // Auto-face nearest enemy within 150px if player isn't holding left/right
+    const holdingDir = this.keys.a.isDown || this.keys.left.isDown || this.touchInput.left ||
+      this.keys.d.isDown || this.keys.right.isDown || this.touchInput.right;
+    if (!holdingDir) {
+      let nearest = null;
+      let bestDist = 155;
+      this.enemies.getChildren().forEach((e) => {
+        if (!e.active) return;
+        const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, e.x, e.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      });
+      if (nearest) {
+        this.facing = nearest.x >= this.player.x ? 1 : -1;
+        this.player.setFlipX(this.facing < 0);
+      }
     }
 
     if (now > this.comboResetAt) {
@@ -831,7 +968,7 @@ export class SideScrollScene extends Phaser.Scene {
     const step = this.comboStep;
     this.comboStep = (this.comboStep + 1) % 3;
     this.comboResetAt = now + 850;
-    this.nextMeleeAt = now + (step === 2 ? 250 : 175);
+    this.nextMeleeAt = now + (step === 2 ? 230 : 165);
     this.attackAnimUntil = now + 220;
 
     const animName = step === 0 ? `${this.heroTexKey}_atk1` : step === 1 ? `${this.heroTexKey}_atk2` : `${this.heroTexKey}_atk3`;
@@ -839,35 +976,46 @@ export class SideScrollScene extends Phaser.Scene {
     soundEngine.playSwordSlash();
 
     // Subtle forward lunge on ground
-    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * (step === 2 ? 14 : 6), 30, this.worldW - 30);
+    this.player.x = Phaser.Math.Clamp(this.player.x + this.facing * (step === 2 ? 14 : 7), 30, this.worldW - 30);
 
     const stats = this.getEffectiveStats();
-    const reachX = this.player.x + this.facing * 46;
+    const reachX = this.player.x + this.facing * 48;
     const reachY = this.player.y;
 
-    // Distinct crescent slash arc per combo step
-    const slash = this.add.image(reachX, reachY - (step === 1 ? 8 : 0), 'slash_arc').setDepth(26);
+    // Distinct crescent slash arc scaling with Tu Vi!
+    const slashScale = (step === 2 ? 1.55 : 1.25) * stats.realmScale;
+    const slash = this.add.image(reachX, reachY - (step === 1 ? 8 : 0), 'slash_arc')
+      .setDepth(26).setBlendMode(Phaser.BlendModes.ADD);
     slash.setFlipX(this.facing < 0);
     slash.setRotation(step === 1 ? -0.45 * this.facing : step === 2 ? 0.35 * this.facing : 0);
-    slash.setScale(step === 2 ? 1.55 : 1.2);
+    slash.setScale(slashScale);
     slash.setTint(step === 2 ? 0xfde047 : step === 1 ? 0x67e8f9 : 0x38bdf8);
-    this.tweens.add({ targets: slash, alpha: 0, scale: slash.scale * 1.25, duration: 180, onComplete: () => slash.destroy() });
+    this.tweens.add({ targets: slash, alpha: 0, scale: slashScale * 1.25, duration: 180, onComplete: () => slash.destroy() });
 
-    const hitRadius = step === 2 ? 105 : 92;
-    this.enemies.getChildren().forEach((e) => {
-      if (!e.active) return;
-      if (Phaser.Math.Distance.Between(reachX, reachY, e.x, e.y) <= hitRadius) {
-        const mult = step === 2 ? 1.5 : step === 1 ? 1.15 : 1.0;
+    const maxReach = (step === 2 ? 145 : 128) * Math.min(1.5, stats.realmScale);
+
+    // Snapshot array so destroying killed enemies mid-loop NEVER breaks iteration or calls setVelocityX on destroyed body!
+    this.enemies.getChildren().slice().forEach((e) => {
+      if (!e.active || !e.body) return;
+      const dx = (e.x - this.player.x) * this.facing;
+      const dy = Math.abs(e.y - this.player.y);
+      if (dx >= -34 && dx <= maxReach && dy <= 96) {
+        const mult = step === 2 ? 1.65 : step === 1 ? 1.25 : 1.05;
         this.applyHeroDamage(e, Math.round(stats.atk * mult), true);
-        e.knockbackUntil = now + (step === 2 ? 260 : 180);
-        e.setVelocityX(this.facing * (step === 2 ? 230 : 145));
-        e.setVelocityY(step === 2 ? -170 : -90);
+        // CRITICAL: check e.active && e.body AFTER applyHeroDamage in case enemy died!
+        if (e.active && e.body) {
+          e.knockbackUntil = now + (step === 2 ? 260 : 180);
+          e.setVelocityX(this.facing * (step === 2 ? 230 : 145));
+          e.setVelocityY(step === 2 ? -170 : -90);
+        }
       }
     });
 
-    this.chickens.getChildren().forEach((ch) => {
-      if (!ch.active) return;
-      if (Phaser.Math.Distance.Between(reachX, reachY, ch.x, ch.y) <= hitRadius) {
+    this.chickens.getChildren().slice().forEach((ch) => {
+      if (!ch.active || !ch.body) return;
+      const dx = (ch.x - this.player.x) * this.facing;
+      const dy = Math.abs(ch.y - this.player.y);
+      if (dx >= -34 && dx <= maxReach && dy <= 96) {
         this.onHitChicken(null, ch);
       }
     });
