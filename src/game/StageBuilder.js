@@ -1,5 +1,6 @@
 // Trình Dựng Bối Cảnh 2D Cổ Trang Tu Tiên Đa Tầng (Parallax Sky, Mountains, Architecture, Lighting, Ambient Particles)
 import Phaser from 'phaser';
+import { hasAct1Art } from './AssetRegistry.js';
 
 export function buildXianxiaStage(scene, act) {
   scene.bgLayer.removeAll(true);
@@ -16,6 +17,11 @@ export function buildXianxiaStage(scene, act) {
   const colB = Phaser.Display.Color.HexStringToColor(theme.floorB).color;
   const colAccent = Phaser.Display.Color.HexStringToColor(theme.accent).color;
   const colBorder = Phaser.Display.Color.HexStringToColor(theme.border).color;
+
+  if (act.id === 'act_1' && hasAct1Art(scene)) {
+    buildAct1ArtStage(scene, colBorder, colAccent);
+    return;
+  }
 
   // 1. SKY + STARS + CELESTIAL BODY (scrollFactor 0.08)
   const skyLayer = scene.add.container(0, 0).setDepth(0).setScrollFactor(0.08);
@@ -198,8 +204,58 @@ export function buildXianxiaStage(scene, act) {
   }
 }
 
-function addStyledPlatform(scene, x, y, w, h, fillCol, strokeCol, drawRoofDetail) {
-  const rect = scene.add.rectangle(x, y, w, h, fillCol, 1).setDepth(5);
+function buildAct1ArtStage(scene, floorColor, accentColor) {
+  const W = scene.worldW;
+  const H = scene.worldH;
+  const groundY = scene.groundY;
+
+  [
+    { key: 'art_act1_sky', depth: 0, scrollFactor: 0.08 },
+    { key: 'art_act1_mid', depth: 2, scrollFactor: 0.62 },
+    { key: 'art_act1_ground', depth: 4, scrollFactor: 1 }
+  ].forEach(({ key, depth, scrollFactor }) => {
+    const layer = scene.add.image(0, 0, key)
+      .setOrigin(0, 0)
+      .setDepth(depth)
+      .setScrollFactor(scrollFactor);
+    scene.bgLayer.add(layer);
+  });
+
+  // Colliders remain independent from the art dimensions.
+  addStyledPlatform(scene, W / 2, groundY + 40, W, 80, floorColor, accentColor, false, false);
+  [
+    { x: 420, y: 470, w: 230 },
+    { x: 780, y: 380, w: 250 },
+    { x: 1180, y: 465, w: 260 },
+    { x: 1560, y: 365, w: 250 },
+    { x: 1920, y: 465, w: 240 }
+  ].forEach((ledge) => addStyledPlatform(scene, ledge.x, ledge.y, ledge.w, 22, 0x1e293b, accentColor, true));
+
+  for (let i = 0; i < 24; i++) {
+    const mote = scene.add.circle(
+      Phaser.Math.Between(60, W - 60),
+      Phaser.Math.Between(140, groundY - 20),
+      Phaser.Math.FloatBetween(1.5, 3.2),
+      accentColor,
+      Phaser.Math.FloatBetween(0.25, 0.65)
+    ).setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
+    scene.ambientParticles.push(mote);
+    scene.tweens.add({
+      targets: mote,
+      y: mote.y - Phaser.Math.Between(25, 55),
+      x: mote.x + Phaser.Math.Between(-30, 30),
+      alpha: 0.1,
+      duration: Phaser.Math.Between(2400, 4200),
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+  }
+}
+
+function addStyledPlatform(scene, x, y, w, h, fillCol, strokeCol, drawRoofDetail, visible = true) {
+  const rect = scene.add.rectangle(x, y, w, h, fillCol, visible ? 1 : 0).setDepth(5);
+  if (!visible) rect.setVisible(false);
   rect.setStrokeStyle(2, strokeCol, 0.72);
   if (drawRoofDetail) {
     const cap = scene.add.rectangle(x, y - h / 2 + 2, w + 8, 5, strokeCol, 0.75).setDepth(6);

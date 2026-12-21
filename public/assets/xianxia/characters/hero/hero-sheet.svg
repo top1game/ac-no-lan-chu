@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2016" height="96" viewBox="0 0 2016 96">
+  <defs>
+    <linearGradient id="robe" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102a56"/><stop offset="0.45" stop-color="#164e83"/><stop offset="1" stop-color="#0b1835"/></linearGradient>
+    <linearGradient id="robeLight" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="0.5" stop-color="#38bdf8"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#fff7ed"/><stop offset="0.75" stop-color="#f3c7aa"/><stop offset="1" stop-color="#c77e72"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7dd3fc"/><stop offset="0.45" stop-color="#ffffff"/><stop offset="1" stop-color="#a5f3fc"/></linearGradient>
+    <radialGradient id="qi" cx="50%" cy="50%"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="0.45" stop-color="#67e8f9" stop-opacity="0.5"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="heroIdle" stroke="#061326" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="48" cy="88" rx="17" ry="3.5" fill="#020617" opacity="0.62" stroke="none"/>
+      <path d="M39 37 C28 47 27 65 34 76 L27 82 C36 84 45 80 49 73 L56 82 C65 84 72 81 69 75 C66 66 67 48 58 37Z" fill="#071a37" stroke="#38bdf8" stroke-opacity="0.5"/>
+      <path d="M39 61 L34 80 L41 84 L47 65Z" fill="#102449"/><path d="M57 61 L61 80 L55 84 L50 65Z" fill="#0c1c3b"/>
+      <path d="M32 79 L42 81 L39 86 L29 84Z" fill="#060d1f"/><path d="M53 81 L64 79 L68 84 L56 86Z" fill="#060d1f"/>
+      <path d="M37 35 Q48 29 59 35 L66 67 Q49 76 31 67Z" fill="url(#robe)"/>
+      <path d="M40 38 L49 51 L58 37" fill="none" stroke="#b6f4ff" stroke-width="2.4"/><path d="M34 58 Q48 63 63 58" fill="none" stroke="#67e8f9" stroke-width="2.5"/><path d="M39 66 Q48 71 58 66" fill="none" stroke="#082c5a" stroke-width="2"/>
+      <path d="M44 48 L50 61 L56 48" fill="#0b1d40" stroke="#67e8f9" stroke-width="1.2"/><path d="M34 39 Q28 50 34 58" fill="none" stroke="#38bdf8" stroke-width="3"/><path d="M60 39 Q68 47 64 57" fill="none" stroke="#38bdf8" stroke-width="3"/>
+      <path d="M39 25 Q48 16 59 24 L61 39 Q49 47 36 39Z" fill="url(#skin)"/>
+      <path d="M36 28 Q36 13 48 10 Q62 11 65 27 L57 23 L53 29 L49 19 L43 27 L38 23Z" fill="#07152d"/><path d="M57 17 Q68 22 69 38 Q62 34 58 29Z" fill="#0a2345"/><path d="M34 30 Q27 36 30 52" fill="none" stroke="#0a2345" stroke-width="3.5"/>
+      <path d="M42 31 L47 30 M52 30 L57 31" stroke="#0b1730" stroke-width="1.5"/><ellipse cx="44" cy="34" rx="2.3" ry="2.8" fill="#e0f2fe" stroke="none"/><ellipse cx="55" cy="34" rx="2.3" ry="2.8" fill="#e0f2fe" stroke="none"/><circle cx="45" cy="34" r="1.3" fill="#0891b2" stroke="none"/><circle cx="56" cy="34" r="1.3" fill="#0891b2" stroke="none"/><path d="M48 40 Q52 42 56 39" fill="none" stroke="#9f4f58" stroke-width="1.1"/>
+      <path d="M58 43 Q66 45 68 52 L61 57 L55 48Z" fill="url(#robeLight)"/><circle cx="65" cy="54" r="3.3" fill="url(#skin)"/>
+      <path d="M65 53 L84 26" stroke="#38bdf8" stroke-width="5" opacity="0.28" filter="url(#glow)"/><path d="M65 53 L84 26" stroke="url(#blade)" stroke-width="2.7"/><path d="M62 54 L69 58" stroke="#fbbf24" stroke-width="2.2"/>
+      <path d="M40 22 Q48 18 58 22" fill="none" stroke="#67e8f9" stroke-width="1.2"/><circle cx="48" cy="12" r="3" fill="url(#qi)" stroke="none" opacity="0.85"/>
+    </g>
+    <g id="heroRunA"><use xlink:href="#heroIdle" transform="translate(-1 -2) rotate(-7 48 58)"/><path d="M30 80 L22 86 M62 82 L70 87" stroke="#38bdf8" stroke-width="2" opacity="0.65"/></g>
+    <g id="heroRunB"><use xlink:href="#heroIdle" transform="translate(1 -1) rotate(7 48 58)"/><path d="M31 83 L23 88 M62 80 L72 84" stroke="#38bdf8" stroke-width="2" opacity="0.65"/></g>
+    <g id="heroJump"><use xlink:href="#heroIdle" transform="translate(0 -7) rotate(-5 48 58)"/><path d="M28 87 Q48 91 68 87" fill="none" stroke="#67e8f9" stroke-width="2" opacity="0.7"/></g>
+    <g id="heroAtk1"><use xlink:href="#heroIdle" transform="rotate(-10 48 58)"/><path d="M59 20 Q88 34 86 64" fill="none" stroke="#67e8f9" stroke-width="5" opacity="0.25" filter="url(#glow)"/><path d="M59 20 Q88 34 86 64" fill="none" stroke="#e0f2fe" stroke-width="2.2"/></g>
+    <g id="heroAtk2"><use xlink:href="#heroIdle" transform="translate(2 -3) rotate(11 48 58)"/><path d="M28 60 Q54 24 88 22" fill="none" stroke="#38bdf8" stroke-width="5" opacity="0.25" filter="url(#glow)"/><path d="M28 60 Q54 24 88 22" fill="none" stroke="#ffffff" stroke-width="2"/></g>
+    <g id="heroAtk3"><use xlink:href="#heroIdle" transform="translate(3 -2) rotate(17 48 58)"/><path d="M23 26 Q55 45 87 78" fill="none" stroke="#67e8f9" stroke-width="6" opacity="0.24" filter="url(#glow)"/><path d="M23 26 Q55 45 87 78" fill="none" stroke="#e0f2fe" stroke-width="2"/></g>
+    <g id="heroCast"><use xlink:href="#heroIdle" transform="translate(-2 -2) rotate(-4 48 58)"/><circle cx="76" cy="40" r="13" fill="url(#qi)" opacity="0.7" stroke="#67e8f9" stroke-width="1.5"/><path d="M66 40 L86 40 M76 30 L76 50" stroke="#ffffff" stroke-width="1.4" opacity="0.85"/></g>
+    <g id="heroCharge"><use xlink:href="#heroIdle" transform="translate(0 -1)"/><ellipse cx="48" cy="48" rx="30" ry="39" fill="none" stroke="#67e8f9" stroke-width="2" opacity="0.8"/><path d="M18 68 Q48 48 78 68" fill="none" stroke="#ffffff" stroke-width="1.5" opacity="0.7"/></g>
+    <g id="heroHurt"><use xlink:href="#heroIdle" transform="translate(-5 1) rotate(-18 48 58)"/><path d="M28 27 L34 33 M34 27 L28 33 M69 45 L75 51 M75 45 L69 51" stroke="#fb7185" stroke-width="2"/></g>
+  </defs>
+  <use xlink:href="#heroIdle" transform="translate(0 0)"/><use xlink:href="#heroIdle" transform="translate(96 1)"/><use xlink:href="#heroIdle" transform="translate(192 -1)"/><use xlink:href="#heroIdle" transform="translate(288 1)"/>
+  <use xlink:href="#heroRunA" transform="translate(384 0)"/><use xlink:href="#heroRunB" transform="translate(480 1)"/><use xlink:href="#heroRunA" transform="translate(576 0)"/><use xlink:href="#heroRunB" transform="translate(672 -1)"/>
+  <use xlink:href="#heroJump" transform="translate(768 0)"/><use xlink:href="#heroJump" transform="translate(864 4)"/>
+  <use xlink:href="#heroAtk1" transform="translate(960 0)"/><use xlink:href="#heroAtk1" transform="translate(1056 2)"/><use xlink:href="#heroAtk2" transform="translate(1152 0)"/><use xlink:href="#heroAtk2" transform="translate(1248 -2)"/><use xlink:href="#heroAtk3" transform="translate(1344 0)"/><use xlink:href="#heroAtk3" transform="translate(1440 -2)"/>
+  <use xlink:href="#heroCast" transform="translate(1536 0)"/><use xlink:href="#heroCast" transform="translate(1632 -2)"/><use xlink:href="#heroCharge" transform="translate(1728 0)"/><use xlink:href="#heroCharge" transform="translate(1824 -1)"/><use xlink:href="#heroHurt" transform="translate(1920 0)"/>
+</svg>

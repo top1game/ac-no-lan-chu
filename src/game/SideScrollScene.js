@@ -13,8 +13,9 @@ import {
   getHeroRealmStyle
 } from './SpriteFactory.js';
 import { buildXianxiaStage } from './StageBuilder.js';
+import { isImportedCharacterTexture, preloadArtAssets } from './AssetRegistry.js';
 
-const ENEMY_VISUALS = {
+export const ENEMY_VISUALS = {
   gia_dinh: { robe: '#57534e', trim: '#a8a29e', hair: '#1c1917', sword: '#94a3b8' },
   ac_no: { robe: '#9f1239', trim: '#fda4af', hair: '#18181b', sword: '#cbd5e1' },
   son_tac: { robe: '#78350f', trim: '#f59e0b', hair: '#292524', sword: '#d6d3d1' },
@@ -35,7 +36,7 @@ const ENEMY_VISUALS = {
   boss_final: { robe: '#1e3a8a', trim: '#fde047', hair: '#f8fafc', hairRise: 15, sword: '#67e8f9', cape: true }
 };
 
-const NPC_VISUALS = {
+export const NPC_VISUALS = {
   tham_lam_thi: { name: 'Thẩm Lâm Thị', robe: '#6d28d9', trim: '#ddd6fe', hair: '#0f172a', line: 'Dục Nhi, cẩn thận thân thể! Đừng để ác nô ức hiếp.' },
   tieu_diep: { name: 'Tiểu Điệp', robe: '#14b8a6', trim: '#99f6e4', hair: '#1e1b2e', line: 'Nhị thiếu gia cứu mạng! Trương Viễn đang đuổi bắt nô tỳ trong hậu viện!' },
   thoi_moc_son: { name: 'Quản Sự Thôi Mộc Sơn', robe: '#78716c', trim: '#fbbf24', hair: '#44403c', line: 'Nhị thiếu gia, đây là đàn gà vịt phòng bếp... Ngài thật sự muốn thử chặt lấy 0.1 điểm sao?!' },
@@ -116,6 +117,10 @@ export class SideScrollScene extends Phaser.Scene {
     if (data && data.bridge) this.bridge = data.bridge;
   }
 
+  preload() {
+    preloadArtAssets(this);
+  }
+
   create() {
     generateWorldEffectsTextures(this);
 
@@ -155,6 +160,8 @@ export class SideScrollScene extends Phaser.Scene {
       .setDepth(23).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
     this.kimDanOrb = this.add.image(300, 470, 'kim_dan_orb')
       .setDepth(24).setBlendMode(Phaser.BlendModes.ADD).setVisible(false);
+    this.auraMotes = Array.from({ length: 10 }, () => this.add.image(300, 470, 'qi_spark')
+      .setDepth(24).setBlendMode(Phaser.BlendModes.ADD).setVisible(false));
 
     // Hero Sprite
     this.heroTexKey = generateHeroSheet(this, 0);
@@ -169,6 +176,7 @@ export class SideScrollScene extends Phaser.Scene {
     this.player.body.setSize(34, 68);
     this.player.body.setOffset(31, 20);
     this.player.play(`${this.heroTexKey}_idle`);
+    this.applyHeroArtTint();
 
     // Orbiting Chân Thủy Swords behind hero
     for (let i = 0; i < 9; i++) {
@@ -285,6 +293,17 @@ export class SideScrollScene extends Phaser.Scene {
     buildXianxiaStage(this, act);
   }
 
+  applyHeroArtTint() {
+    if (!this.player || !isImportedCharacterTexture(this, this.heroTexKey)) return;
+    const realm = this.playerState?.majorRealm || 0;
+    const style = getHeroRealmStyle(realm);
+    const tint = realm > 0 && style.auraColor
+      ? Phaser.Display.Color.HexStringToColor(style.auraColor).color
+      : 0xffffff;
+    this.player.setTint(tint);
+    this.spiritAvatar?.setTint(tint);
+  }
+
   syncPlayerState(state, resetHp = false) {
     const prevMajor = this.playerState ? this.playerState.majorRealm : -1;
     const prevSub = this.playerState ? this.playerState.subRealm : -1;
@@ -315,6 +334,7 @@ export class SideScrollScene extends Phaser.Scene {
       if (this.spiritAvatar) {
         this.spiritAvatar.setTexture(this.heroTexKey, 0);
       }
+      this.applyHeroArtTint();
     }
 
     // Play dramatic Breakthrough Aura Pillar when Tu Vi increases!
@@ -377,6 +397,22 @@ export class SideScrollScene extends Phaser.Scene {
       onComplete: () => pillar.destroy()
     });
 
+    // Rotating breakthrough sigil gives the realm-up effect a clear focal point.
+    const sigil = this.add.image(px, py - 78, 'aura_halo')
+      .setDepth(39).setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(isMajorBreak ? 0xfde047 : col)
+      .setScale(isMajorBreak ? 1.65 : 1.05, 0.52)
+      .setAlpha(0.82);
+    this.tweens.add({
+      targets: sigil,
+      angle: isMajorBreak ? 180 : -140,
+      scaleX: 0.25,
+      alpha: 0,
+      duration: isMajorBreak ? 820 : 560,
+      ease: 'Cubic.easeOut',
+      onComplete: () => sigil.destroy()
+    });
+
     // 2. Expanding Shockwave Rings
     const ringCount = isMajorBreak ? 2 : 1;
     for (let i = 0; i < ringCount; i++) {
@@ -397,14 +433,16 @@ export class SideScrollScene extends Phaser.Scene {
     for (let i = 0; i < sparkCount; i++) {
       const ang = (i * Math.PI * 2) / sparkCount;
       const dist = isMajorBreak ? 145 : 90;
-      const sp = this.add.circle(px, py, isMajorBreak ? 4.5 : 3, i % 2 === 0 ? col : 0xffffff, 0.95)
-        .setDepth(39).setBlendMode(Phaser.BlendModes.ADD);
+      const sp = this.add.image(px, py, 'qi_spark')
+        .setDepth(39).setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(i % 2 === 0 ? col : 0xffffff)
+        .setScale(isMajorBreak ? 0.28 : 0.2).setAlpha(0.95);
       this.tweens.add({
         targets: sp,
         x: px + Math.cos(ang) * dist,
         y: py + Math.sin(ang) * dist - 20,
         alpha: 0,
-        scale: 0.2,
+        scale: 0.04,
         duration: 520,
         ease: 'Cubic.easeOut',
         onComplete: () => sp.destroy()
@@ -782,14 +820,20 @@ export class SideScrollScene extends Phaser.Scene {
       this.auraFlameFront.setTint(0xffffff).setAlpha(0.45).setScale(pulse * 0.8);
       this.auraGround.setTint(auraCol).setAlpha(0.95).setScale(1.1 + majorR * 0.07);
       if (Math.random() < 0.32) {
-        const spark = this.add.circle(
+        const spark = this.add.image(
           this.player.x + Phaser.Math.Between(-36, 36),
           this.player.y + 30,
-          3.2,
-          auraCol,
-          0.95
-        ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
-        this.tweens.add({ targets: spark, y: spark.y - 88, alpha: 0, duration: 380, onComplete: () => spark.destroy() });
+          'qi_spark'
+        ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD)
+          .setTint(auraCol).setScale(0.22).setAlpha(0.9);
+        this.tweens.add({
+          targets: spark,
+          y: spark.y - 88,
+          scale: 0.05,
+          alpha: 0,
+          duration: 380,
+          onComplete: () => spark.destroy()
+        });
       }
     } else {
       // Passive MP regen
@@ -827,14 +871,20 @@ export class SideScrollScene extends Phaser.Scene {
         this.auraGround.setScale((0.75 + majorR * 0.08) * flick);
         // Rising luminous qi sparks at Khí Hải+ (majorR >= 3)
         if (majorR >= 3 && Math.random() < 0.06 + majorR * 0.02) {
-          const sp = this.add.circle(
+          const sp = this.add.image(
             this.player.x + Phaser.Math.Between(-28, 28),
             this.player.y + 26,
-            2.4,
-            majorR >= 7 ? 0xffffff : auraCol,
-            0.85
-          ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD);
-          this.tweens.add({ targets: sp, y: sp.y - 68, alpha: 0, duration: 420, onComplete: () => sp.destroy() });
+            'qi_spark'
+          ).setDepth(24).setBlendMode(Phaser.BlendModes.ADD)
+            .setTint(majorR >= 7 ? 0xffffff : auraCol).setScale(0.16).setAlpha(0.85);
+          this.tweens.add({
+            targets: sp,
+            y: sp.y - 68,
+            scale: 0.03,
+            alpha: 0,
+            duration: 420,
+            onComplete: () => sp.destroy()
+          });
         }
         // Crackling Heavenly Lightning at Thông Thiên / Bán Thần (majorR >= 7)
         if (majorR >= 7 && Math.random() < 0.08) {
@@ -876,6 +926,32 @@ export class SideScrollScene extends Phaser.Scene {
     this.auraFlameFront.setPosition(this.player.x, this.player.y - 6);
     this.auraHalo.setPosition(this.player.x, this.player.y - 6);
     this.auraHalo.setRotation(time * 0.0014);
+    if (majorR >= 3) {
+      const haloPulse = 1 + Math.sin(time * 0.0034) * 0.06;
+      const haloScale = (0.72 + (majorR - 3) * 0.09) * haloPulse;
+      this.auraHalo.setScale(haloScale, haloScale * (0.92 + Math.sin(time * 0.0021) * 0.04));
+    }
+    this.auraFlameBack.setRotation(Math.sin(time * 0.0013) * 0.035);
+    this.auraFlameFront.setRotation(-Math.cos(time * 0.0017) * 0.05);
+
+    const moteCount = majorR >= 5 ? 10 : majorR >= 3 ? 8 : majorR >= 1 ? 5 : 0;
+    this.auraMotes.forEach((mote, index) => {
+      if (index >= moteCount) {
+        mote.setVisible(false);
+        return;
+      }
+      const angle = time * (0.0012 + index * 0.00004) + index * (Math.PI * 2 / moteCount);
+      const radius = 28 + (index % 3) * 7 + majorR * 1.5;
+      mote.setVisible(true)
+        .setPosition(
+          this.player.x + Math.cos(angle) * radius,
+          this.player.y - 18 + Math.sin(angle * 1.7) * (20 + majorR)
+        )
+        .setTint(auraCol)
+        .setScale(0.12 + (index % 3) * 0.025)
+        .setAlpha(0.38 + (Math.sin(time * 0.004 + index) + 1) * 0.16);
+    });
+
     if (this.kimDanOrb.visible) {
       const kAng = time * 0.004;
       this.kimDanOrb.setPosition(
@@ -1459,6 +1535,19 @@ export class SideScrollScene extends Phaser.Scene {
 
     enemy.hp -= dmg;
     soundEngine.playHit();
+    const hitSpark = this.add.image(enemy.x, enemy.y - 12, 'qi_spark')
+      .setDepth(32).setBlendMode(Phaser.BlendModes.ADD)
+      .setTint(isCrit ? 0xfde047 : 0xffffff)
+      .setScale(isCrit ? 0.42 : 0.26).setAlpha(0.9);
+    this.tweens.add({
+      targets: hitSpark,
+      x: enemy.x + Phaser.Math.Between(-8, 8),
+      y: enemy.y - (isCrit ? 30 : 22),
+      scale: 0.04,
+      alpha: 0,
+      duration: isCrit ? 220 : 150,
+      onComplete: () => hitSpark.destroy()
+    });
     enemy.setTintFill(0xffffff);
     this.time.delayedCall(75, () => { if (enemy.active) enemy.clearTint(); });
 

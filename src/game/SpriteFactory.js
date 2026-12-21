@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { createArtSpriteSheet } from './AssetRegistry.js';
 
 // Bộ Vẽ Nhân Vật Hoạt Hình 2D Đa Khung Hình (Sprite Sheet Generator) phong cách Ngọc Rồng / Cổ Trang Tu Tiên
 // Mỗi frame 96x96 px:
@@ -45,7 +46,7 @@ function drawRoundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function drawCartoonHumanoid(ctx, frameIdx, cfg) {
+export function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   const cx = 48;
   const cy = 54;
   ctx.save();
@@ -126,11 +127,13 @@ function drawCartoonHumanoid(ctx, frameIdx, cfg) {
   ctx.translate(cx, cy + bobY);
   ctx.rotate(lean);
 
-  // Shadow under feet
-  ctx.fillStyle = 'rgba(0,0,0,0.32)';
-  ctx.beginPath();
-  ctx.ellipse(0, 34 - bobY, 16, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Shadow under feet (bản 3D tự vẽ bóng trên mặt đất nên tắt bằng cfg.noShadow)
+  if (!cfg.noShadow) {
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath();
+    ctx.ellipse(0, 34 - bobY, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Flowing back scarf/cape for high realms or bosses
   if (cfg.cape || (cfg.hairRise && cfg.hairRise >= 6)) {
@@ -335,6 +338,7 @@ export function generateHeroSheet(scene, majorRealm = 0) {
   if (scene.textures.exists(key)) return key;
 
   const style = getHeroRealmStyle(majorRealm);
+  if (createArtSpriteSheet(scene, key, 'hero_art_sheet')) return key;
   const frames = 21;
   const fw = 96;
   const fh = 96;
@@ -356,6 +360,7 @@ export function generateHeroSheet(scene, majorRealm = 0) {
 
 export function generateCharacterSheet(scene, key, cfg) {
   if (scene.textures.exists(key)) return key;
+  if (key === 'enemy_sheet_ac_no' && createArtSpriteSheet(scene, key, 'enemy_art_sheet')) return key;
   const frames = 21;
   const fw = 96;
   const fh = 96;
@@ -400,18 +405,20 @@ export function ensureAllCharacterAnims(scene, textureKey) {
 }
 
 export function generateWorldEffectsTextures(scene) {
-  if (scene.textures.exists('slash_arc')) return;
-
-  // Crescent Sword Slash Arc
   const g = scene.make.graphics({ x: 0, y: 0, add: false });
-  g.fillStyle(0x38bdf8, 0.9);
-  g.slice(32, 32, 30, Phaser.Math.DegToRad(-65), Phaser.Math.DegToRad(65), false);
-  g.fillPath();
-  g.fillStyle(0xffffff, 0.95);
-  g.slice(28, 32, 24, Phaser.Math.DegToRad(-50), Phaser.Math.DegToRad(50), false);
-  g.fillPath();
-  g.generateTexture('slash_arc', 64, 64);
-  g.clear();
+
+  // Crescent Sword Slash Arc. An imported SVG can replace only this texture;
+  // all remaining gameplay textures still receive the procedural fallback.
+  if (!scene.textures.exists('slash_arc')) {
+    g.fillStyle(0x38bdf8, 0.9);
+    g.slice(32, 32, 30, Phaser.Math.DegToRad(-65), Phaser.Math.DegToRad(65), false);
+    g.fillPath();
+    g.fillStyle(0xffffff, 0.95);
+    g.slice(28, 32, 24, Phaser.Math.DegToRad(-50), Phaser.Math.DegToRad(50), false);
+    g.fillPath();
+    g.generateTexture('slash_arc', 64, 64);
+    g.clear();
+  }
 
   // Ki / Chân Thủy Flying Sword Projectile
   g.fillStyle(0x38bdf8, 1);
@@ -485,6 +492,17 @@ export function generateWorldEffectsTextures(scene) {
   g.strokeCircle(10, 10, 8);
   g.generateTexture('kim_dan_orb', 20, 20);
   g.clear();
+
+  // Lightweight fallback for imported Qi spark particles.
+  if (!scene.textures.exists('qi_spark')) {
+    g.fillStyle(0x22d3ee, 0.22);
+    g.fillCircle(16, 16, 13);
+    g.fillStyle(0xffffff, 0.95);
+    g.fillTriangle(16, 2, 20, 16, 16, 30);
+    g.fillTriangle(2, 16, 16, 12, 30, 16);
+    g.generateTexture('qi_spark', 32, 32);
+    g.clear();
+  }
 
   g.destroy();
 

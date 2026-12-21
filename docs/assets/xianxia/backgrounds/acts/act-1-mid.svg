@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="680" viewBox="0 0 2200 680">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#17233f"/><stop offset="1" stop-color="#0a1228"/></linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7f1d3d"/><stop offset="1" stop-color="#2b102d"/></linearGradient>
+    <linearGradient id="lantern" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4b0"/><stop offset="0.45" stop-color="#f59e0b"/><stop offset="1" stop-color="#b91c1c"/></linearGradient>
+    <filter id="lanternGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <g opacity="0.96">
+    <g transform="translate(80 0)">
+      <path d="M0 420 L155 310 L310 420Z" fill="#090e21" stroke="#c084fc" stroke-opacity="0.35" stroke-width="3"/>
+      <path d="M22 416 Q155 352 288 416" fill="none" stroke="#fb7185" stroke-opacity="0.7" stroke-width="4"/>
+      <rect x="35" y="418" width="240" height="182" rx="5" fill="url(#wall)" stroke="#52658b" stroke-opacity="0.45" stroke-width="3"/>
+      <path d="M55 432 V600 M255 432 V600" stroke="#8f2d4b" stroke-width="17"/><path d="M102 454 H145 V520 H102Z M172 454 H215 V520 H172Z" fill="#ffd978" opacity="0.68" stroke="#fbbf24" stroke-width="2"/>
+      <path d="M35 570 H275" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="4"/>
+      <path d="M11 414 Q155 282 299 414" fill="none" stroke="#091022" stroke-width="14"/><path d="M9 414 Q155 287 301 414" fill="none" stroke="#c084fc" stroke-opacity="0.3" stroke-width="3"/>
+      <g transform="translate(18 450)"><path d="M0 0 V-34" stroke="#fbbf24" stroke-width="2"/><ellipse cx="0" cy="-21" rx="12" ry="17" fill="#f59e0b" opacity="0.25" filter="url(#lanternGlow)"/><ellipse cx="0" cy="-21" rx="7" ry="10" fill="url(#lantern)" stroke="#7f1d1d" stroke-width="2"/></g>
+      <g transform="translate(292 450)"><path d="M0 0 V-34" stroke="#fbbf24" stroke-width="2"/><ellipse cx="0" cy="-21" rx="12" ry="17" fill="#f59e0b" opacity="0.25" filter="url(#lanternGlow)"/><ellipse cx="0" cy="-21" rx="7" ry="10" fill="url(#lantern)" stroke="#7f1d1d" stroke-width="2"/></g>
+    </g>
+    <g transform="translate(790 35) scale(0.88)"><path d="M0 420 L155 310 L310 420Z" fill="#090e21" stroke="#38bdf8" stroke-opacity="0.3" stroke-width="3"/><rect x="35" y="418" width="240" height="182" fill="url(#wall)" stroke="#52658b" stroke-opacity="0.4" stroke-width="3"/><path d="M55 432 V600 M255 432 V600" stroke="#0e7490" stroke-width="17"/><path d="M102 454 H145 V520 H102Z M172 454 H215 V520 H172Z" fill="#8ff3e5" opacity="0.45"/><path d="M9 414 Q155 287 301 414" fill="none" stroke="#081024" stroke-width="15"/><path d="M9 414 Q155 287 301 414" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="3"/></g>
+    <g transform="translate(1510 -4) scale(1.08)"><path d="M0 420 L155 310 L310 420Z" fill="#090e21" stroke="#fb7185" stroke-opacity="0.3" stroke-width="3"/><rect x="35" y="418" width="240" height="182" fill="url(#wall)" stroke="#52658b" stroke-opacity="0.4" stroke-width="3"/><path d="M55 432 V600 M255 432 V600" stroke="#7f1d3d" stroke-width="17"/><path d="M102 454 H145 V520 H102Z M172 454 H215 V520 H172Z" fill="#ffd978" opacity="0.48"/><path d="M9 414 Q155 287 301 414" fill="none" stroke="#081024" stroke-width="15"/><path d="M9 414 Q155 287 301 414" fill="none" stroke="#fb7185" stroke-opacity="0.25" stroke-width="3"/></g>
+  </g>
+  <g opacity="0.8" stroke-linecap="round">
+    <path d="M388 600 V438 M401 600 V466" stroke="#142b27" stroke-width="8"/><path d="M388 455 Q350 426 334 455 M388 478 Q430 443 449 475 M401 482 Q365 465 345 491" fill="none" stroke="#157a67" stroke-width="13"/>
+    <path d="M1320 600 V420 M1334 600 V456" stroke="#142b27" stroke-width="8"/><path d="M1320 449 Q1280 418 1261 449 M1320 478 Q1364 438 1386 472 M1334 490 Q1297 466 1275 499" fill="none" stroke="#157a67" stroke-width="13"/>
+    <path d="M2040 600 V438" stroke="#142b27" stroke-width="8"/><path d="M2040 454 Q2000 424 1982 456 M2040 480 Q2078 442 2100 475" fill="none" stroke="#157a67" stroke-width="13"/>
+  </g>
+  <path d="M0 598 Q220 585 440 599 T880 597 T1320 599 T1760 596 T2200 599" fill="none" stroke="#70d6c9" stroke-opacity="0.28" stroke-width="5"/>
+</svg>
